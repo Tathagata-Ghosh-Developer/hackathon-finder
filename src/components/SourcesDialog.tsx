@@ -30,7 +30,7 @@ export function SourcesDialog({ meta, onClose }: { meta: Meta; onClose: () => vo
           </button>
         </header>
         <p>
-          A scheduled job reads each platform's public listings every three hours, drops closed events, merges duplicates
+          A scheduled job reads each platform's public listings every night at midnight India time, drops closed events, merges duplicates
           that appear on more than one platform, and removes listings with scam signals such as pay-to-enter promises of
           jobs. When a platform cannot be reached, its last good listings stay up until it answers again.
         </p>

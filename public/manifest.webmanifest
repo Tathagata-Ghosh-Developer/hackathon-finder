@@ -1,7 +1,7 @@
 {
   "name": "Hackathon Finder",
   "short_name": "Hackathons",
-  "description": "Open and upcoming hackathons worldwide, verified and refreshed every three hours.",
+  "description": "Open and upcoming hackathons worldwide, verified and refreshed every night.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

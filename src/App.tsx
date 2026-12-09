@@ -84,7 +84,7 @@ export function App() {
           </h1>
           <p className="lede">
             {plural(items.length, 'event')} open or upcoming in {plural(countries, 'country', 'countries')}, pulled from{' '}
-            {plural(platforms, 'platform')} and refreshed every three hours. Last update {ago(data.meta.generatedAt)}.
+            {plural(platforms, 'platform')} and refreshed every night at midnight India time. Last update {ago(data.meta.generatedAt)}.
           </p>
         </section>
       )}

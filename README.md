@@ -1,6 +1,6 @@
 # Hackathon Finder
 
-Open and upcoming hackathons from around the world in one place, with a map, filters for students and professionals, and links straight to each registration page. The listings refresh every three hours.
+Open and upcoming hackathons from around the world in one place, with a map, filters for students and professionals, and links straight to each registration page. The listings refresh every night at 00:00 India time (18:30 UTC).
 
 ## What it does
 
@@ -17,7 +17,7 @@ scripts/collect.ts              runs all collectors, normalises, de-duplicates, 
 scripts/lib/                    inference rules, trust checks, currency rates, geocoding
 public/data/hackathons.json     the data the site reads
 src/                            the site (React + Vite, plain CSS, Leaflet map)
-.github/workflows/refresh.yml   collects, builds and deploys to GitHub Pages every three hours
+.github/workflows/refresh.yml   collects, builds and deploys to GitHub Pages every night
 ```
 
 A platform that fails during a run keeps its last good listings, so one outage never empties the site. Geocoding uses OpenStreetMap Nominatim at one request per second, cached between runs.
