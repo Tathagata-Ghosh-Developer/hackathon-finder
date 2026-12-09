@@ -33,7 +33,7 @@ export function Header({
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#121210' : '#f4f2ec');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#121210' : '#f1f2f0');
   }, [theme]);
 
   // "/" focuses search, as on most developer sites.

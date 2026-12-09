@@ -1,14 +1,14 @@
 /* Hackathon Finder: one stylesheet, tokens first. Light and dark themes share every rule. */
 
 :root {
-  --bg: #f4f2ec;
-  --panel: #fbfaf7;
-  --raised: #fefdfa;
+  --bg: #f1f2f0;
+  --panel: #f8f8f6;
+  --raised: #fdfdfc;
   --ink: #17160f;
-  --ink-2: #3b3a33;
-  --muted: #5e5b52;
-  --line: #dcd8cc;
-  --line-2: #c9c4b5;
+  --ink-2: #383a35;
+  --muted: #595c56;
+  --line: #d9dbd6;
+  --line-2: #c4c7c0;
   --accent: #c23b0b;
   --accent-ink: #ffffff;
   --accent-tint: #f6e2d8;
