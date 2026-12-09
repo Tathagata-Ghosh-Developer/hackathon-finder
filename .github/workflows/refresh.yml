@@ -7,11 +7,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-  actions: write
+permissions: {}
 
 concurrency:
   group: pages
@@ -21,8 +17,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -53,17 +54,11 @@ jobs:
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
         run: node scripts/collect.ts
 
-      - run: npm run build
-
-      # GitHub disables scheduled jobs after 60 days without commits. Re-enabling the job through
-      # the API keeps the schedule alive without the job ever committing to the repository.
-      - name: Keep the schedule enabled
-        if: github.event_name == 'schedule'
-        continue-on-error: true
+      - name: Build the site
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: gh api -X PUT "repos/${REPO}/actions/workflows/refresh.yml/enable"
+          VITE_MAPTILER_KEY: ${{ secrets.MAPTILER_KEY }}
+        run: npm run build
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -72,9 +67,26 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # GitHub disables scheduled jobs after 60 days without commits. Re-enabling the workflow through
+  # the API keeps the schedule alive without ever committing; this job alone holds actions: write.
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Keep the schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh api -X PUT "repos/${REPO}/actions/workflows/refresh.yml/enable"
