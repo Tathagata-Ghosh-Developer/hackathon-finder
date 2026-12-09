@@ -1,0 +1,113 @@
+{
+  "generatedAt": "2026-12-09T17:21:04.379Z",
+  "total": 553,
+  "sources": [
+    {
+      "source": "allhackathons",
+      "ok": true,
+      "count": 19,
+      "ms": 115009
+    },
+    {
+      "source": "curated",
+      "ok": true,
+      "count": 12,
+      "ms": 12
+    },
+    {
+      "source": "devfolio",
+      "ok": true,
+      "count": 31,
+      "ms": 2092
+    },
+    {
+      "source": "devpost",
+      "ok": true,
+      "count": 151,
+      "ms": 226395
+    },
+    {
+      "source": "dorahacks",
+      "ok": true,
+      "count": 8,
+      "ms": 10365
+    },
+    {
+      "source": "ethglobal",
+      "ok": false,
+      "count": 0,
+      "ms": 507,
+      "error": "ethglobal: blocked: Cloudflare managed challenge (HTTP 403) on all ethglobal.com routes",
+      "stale": false
+    },
+    {
+      "source": "hack2skill",
+      "ok": true,
+      "count": 7,
+      "ms": 52003
+    },
+    {
+      "source": "hackerearth",
+      "ok": true,
+      "count": 1,
+      "ms": 2350
+    },
+    {
+      "source": "hackindia",
+      "ok": true,
+      "count": 7,
+      "ms": 8620
+    },
+    {
+      "source": "internshala",
+      "ok": true,
+      "count": 60,
+      "ms": 2914
+    },
+    {
+      "source": "kaggle",
+      "ok": true,
+      "count": 21,
+      "ms": 1668
+    },
+    {
+      "source": "mlh",
+      "ok": true,
+      "count": 51,
+      "ms": 5860
+    },
+    {
+      "source": "openhackathons",
+      "ok": true,
+      "count": 0,
+      "ms": 5082
+    },
+    {
+      "source": "reskilll",
+      "ok": true,
+      "count": 2,
+      "ms": 2560
+    },
+    {
+      "source": "sih",
+      "ok": true,
+      "count": 0,
+      "ms": 5825
+    },
+    {
+      "source": "unstop",
+      "ok": true,
+      "count": 211,
+      "ms": 8386
+    }
+  ],
+  "fx": {
+    "base": "USD",
+    "date": "2026-12-09T00:02:32.000Z",
+    "rates": {
+      "INR": 92.673983,
+      "EUR": 0.920685,
+      "GBP": 0.768903
+    }
+  }
+}
