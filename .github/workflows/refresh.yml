@@ -52,11 +52,14 @@ jobs:
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          RATINGS_API: ${{ vars.RATINGS_API }}
         run: node scripts/collect.ts
 
       - name: Build the site
         env:
           VITE_MAPTILER_KEY: ${{ secrets.MAPTILER_KEY }}
+          VITE_RATINGS_API: ${{ vars.RATINGS_API }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
         run: npm run build
 
       - uses: actions/configure-pages@v5

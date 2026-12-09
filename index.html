@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Hackathon Finder: open hackathons worldwide, filtered by degree, region, prize and level</title>
     <meta name="description" content="Every open and upcoming hackathon from Devpost, MLH, Unstop, Devfolio, DoraHacks, Kaggle and more, on one map. Filter by Bachelor's, Master's, PhD or working professional, region, format, prize and level." />
-    <meta name="theme-color" content="#f1f2f0" />
+    <meta name="theme-color" content="#0c0d0f" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Hackathon Finder" />
     <meta property="og:description" content="Open and upcoming hackathons worldwide, verified and refreshed every night." />
@@ -15,7 +15,7 @@
       // Apply the saved or system theme before first paint.
       (function () {
         var t = localStorage.getItem('theme');
-        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t !== 'light' && t !== 'dark') t = 'dark';
         document.documentElement.dataset.theme = t;
       })();
     </script>

@@ -1,0 +1,109 @@
+// Client for the ratings API (worker/). The section stays hidden until both env values are set at build time.
+import { useSyncExternalStore } from 'react';
+
+export const RATINGS_API = import.meta.env.VITE_RATINGS_API?.replace(/\/$/, '');
+export const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+export const ratingsEnabled = Boolean(RATINGS_API && TURNSTILE_SITE_KEY);
+
+export interface Summary {
+  n: number;
+  stars: number;
+  learn: number;
+  legit: number;
+  suspicious: number;
+  took_part: number;
+}
+
+export interface Feedback {
+  stars: number;
+  learn: number;
+  verdict: 'legit' | 'suspicious' | null;
+  tookPart: number;
+  comment: string;
+  at: string;
+}
+
+let summary: Record<string, Summary> = {};
+let requested = false;
+const listeners = new Set<() => void>();
+
+function load() {
+  if (requested || !ratingsEnabled) return;
+  requested = true;
+  fetch(`${RATINGS_API}/summary`)
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((s: Record<string, Summary>) => {
+      summary = s;
+      listeners.forEach((l) => l());
+    })
+    .catch(() => {
+      requested = false;
+    });
+}
+
+export function useSummary(): Record<string, Summary> {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      load();
+      return () => listeners.delete(l);
+    },
+    () => summary,
+    () => summary,
+  );
+}
+
+export async function fetchFeedback(id: string): Promise<Feedback[]> {
+  const r = await fetch(`${RATINGS_API}/feedback?id=${encodeURIComponent(id)}`);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+export async function submitRating(body: {
+  id: string;
+  stars: number;
+  learn: number;
+  verdict: 'legit' | 'suspicious' | null;
+  tookPart: boolean;
+  comment: string;
+  token: string;
+}): Promise<{ ok: boolean; held?: boolean; error?: string }> {
+  const r = await fetch(`${RATINGS_API}/rate`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const out = (await r.json().catch(() => ({}))) as { ok?: boolean; held?: boolean; error?: string };
+  if (r.ok && out.ok) {
+    requested = false; // refresh aggregates on next read
+    load();
+  }
+  return { ok: Boolean(r.ok && out.ok), held: out.held, error: out.error ?? (r.ok ? undefined : `HTTP ${r.status}`) };
+}
+
+// ---- Turnstile ----
+
+interface TurnstileApi {
+  render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+  reset: (id: string) => void;
+  remove: (id: string) => void;
+}
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
+
+let scriptPromise: Promise<TurnstileApi> | null = null;
+export function loadTurnstile(): Promise<TurnstileApi> {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  scriptPromise ??= new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error('Turnstile did not load')));
+    s.onerror = () => reject(new Error('Turnstile did not load'));
+    document.head.appendChild(s);
+  });
+  return scriptPromise;
+}

@@ -3,12 +3,21 @@ import type { Hackathon } from '../../shared/types.ts';
 import { downloadIcs, googleCalendarUrl } from '../lib/calendar.ts';
 import { countdown, longDate, money, shortDate } from '../lib/format.ts';
 import {
-  AUDIENCE_LABEL, DOMAIN_LABEL, KIND_LABEL, MODE_LABEL, SOURCE_LABEL, STATUS_LABEL, TIER_HINT, TIER_LABEL, TRUST_CHECK_LABEL,
+  AUDIENCE_LABEL, DOMAIN_LABEL, KIND_LABEL, MODE_LABEL, SOURCE_LABEL, STATUS_LABEL, TIER_HINT, TRUST_CHECK_LABEL,
 } from '../lib/labels.ts';
 import { Icon } from './Icon.tsx';
+import { Ratings } from './Ratings.tsx';
+import { ratingsEnabled } from '../game/ratings.ts';
+import { LEVEL, LOOT_COLOR, LOOT_LABEL, LOOT_RANGE, lootOf } from '../game/loot.ts';
 import { Logo } from './Logo.tsx';
 
-export function DetailDialog({ item: h, onClose }: { item: Hackathon; onClose: () => void }) {
+export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlobe }: {
+  item: Hackathon;
+  onClose: () => void;
+  accepted: boolean;
+  onAccept: () => void;
+  onShowOnGlobe?: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -86,6 +95,15 @@ export function DetailDialog({ item: h, onClose }: { item: Hackathon; onClose: (
               Download .ics
             </button>
           )}
+          <button className={`btn accept${accepted ? ' is-on' : ''}`} aria-pressed={accepted} onClick={onAccept}>
+            {accepted ? 'In quest log' : 'Accept quest'}
+          </button>
+          {onShowOnGlobe && (
+            <button className="btn" onClick={onShowOnGlobe}>
+              <Icon name="globe" size={15} />
+              Show on globe
+            </button>
+          )}
           <button className="btn btn-quiet" onClick={share}>
             {copied ? 'Link copied' : 'Share link'}
           </button>
@@ -97,12 +115,17 @@ export function DetailDialog({ item: h, onClose }: { item: Hackathon; onClose: (
           <Fact label="Format">{MODE_LABEL[h.mode]}{h.mode !== 'online' && where ? ` · ${where}` : ''}</Fact>
           <Fact label="Type">{KIND_LABEL[h.kind]}</Fact>
           <Fact label="Level">
-            {TIER_LABEL[h.tier]}
+            {LEVEL[h.tier].n} · {LEVEL[h.tier].name}
             <span className="fact-sub">{TIER_HINT[h.tier]}</span>
           </Fact>
           <Fact label="Who can join">
             {h.audience.includes('open') ? 'Open to all' : h.audience.map((a) => AUDIENCE_LABEL[a]).join(', ')}
             {h.eligibility && <span className="fact-sub">“{h.eligibility}”</span>}
+          </Fact>
+          <Fact label="Loot">
+            <span className="loot-dot" style={{ background: LOOT_COLOR[lootOf(h)] }} />
+            {LOOT_LABEL[lootOf(h)]}
+            <span className="fact-sub">{LOOT_RANGE[lootOf(h)]}</span>
           </Fact>
           <Fact label="Prizes">
             {h.prize.amount && h.prize.currency ? (
@@ -152,8 +175,10 @@ export function DetailDialog({ item: h, onClose }: { item: Hackathon; onClose: (
           </ul>
         </section>
 
+        {ratingsEnabled && <Ratings id={h.id} />}
+
         <section className="detail-sec">
-          <h3>Why this listing is here</h3>
+          <h3>Automatic checks this listing passed</h3>
           <ul className="checks">
             {h.trust.checks.map((c) => (
               <li key={c}>
@@ -163,8 +188,8 @@ export function DetailDialog({ item: h, onClose }: { item: Hackathon; onClose: (
             ))}
           </ul>
           <p className="muted small">
-            Found on {h.sources.map((s) => SOURCE_LABEL[s]).join(', ')}. First seen {shortDate(h.firstSeen)}. Rules and dates can
-            change: the registration page is the final word.
+            Found on {h.sources.map((s) => SOURCE_LABEL[s]).join(', ')}. First seen {shortDate(h.firstSeen)}. These checks run
+            automatically; no person has reviewed this event. Rules and dates can change: the registration page is the final word.
           </p>
           <p className="small">
             <a href={h.url} target="_blank" rel="noopener noreferrer">

@@ -83,13 +83,15 @@ export const SOURCE_LABEL: Record<SourceId, string> = {
 };
 
 export const TRUST_CHECK_LABEL: Record<string, string> = {
-  'trusted-platform': 'Listed on a platform that screens organisers',
+  'trusted-platform': 'Listed on a platform this site reads from',
   'https-link': 'Registration link is secure (https)',
   'dates-published': 'Dates are published and consistent',
   'organizer-named': 'Organiser is named',
   'organizer-verified': 'Organiser is verified by the platform',
   'no-entry-fee': 'No entry fee',
   'multi-source': 'Confirmed on more than one platform',
+  'community-confirmed': 'Visitors who rated it say it is genuine',
+  'community-flagged': 'Several visitors reported it as suspicious: check carefully before you register',
 };
 
 export const CONTINENTS = ['Asia', 'Europe', 'North America', 'South America', 'Africa', 'Oceania'] as const;

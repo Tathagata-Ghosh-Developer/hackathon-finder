@@ -5,7 +5,13 @@ import { Row } from './Row.tsx';
 const PAGE = 40;
 
 /** Renders results in pages of 40; the next page loads as the end of the list comes into view. */
-export function ResultList({ items, onOpen, resetKey }: { items: Hackathon[]; onOpen: (h: Hackathon) => void; resetKey: string }) {
+export function ResultList({ items, onOpen, onAccept, accepted, resetKey }: {
+  items: Hackathon[];
+  onOpen: (h: Hackathon) => void;
+  onAccept: (h: Hackathon) => void;
+  accepted: Set<string>;
+  resetKey: string;
+}) {
   const [shown, setShown] = useState(PAGE);
   const sentinel = useRef<HTMLDivElement>(null);
 
@@ -28,7 +34,7 @@ export function ResultList({ items, onOpen, resetKey }: { items: Hackathon[]; on
     <>
       <div className="rows">
         {items.slice(0, shown).map((h) => (
-          <Row key={h.id} h={h} onOpen={onOpen} />
+          <Row key={h.id} h={h} onOpen={onOpen} onAccept={onAccept} accepted={accepted.has(h.id)} />
         ))}
       </div>
       {shown < items.length && (

@@ -52,7 +52,7 @@ function chips(f: Filters, update: (p: Partial<Filters>) => void): Chip[] {
   if (f.goodies) out.push({ key: 'goodies', label: 'Swag and goodies', remove: () => update({ goodies: false }) });
   if (f.jobs) out.push({ key: 'jobs', label: 'Internship or job offers', remove: () => update({ jobs: false }) });
   if (f.minPrize) out.push({ key: 'min', label: `Prize ≥ $${f.minPrize.toLocaleString('en')}`, remove: () => update({ minPrize: 0 }) });
-  if (f.verified) out.push({ key: 'verified', label: 'Verified only', remove: () => update({ verified: false }) });
+  if (f.verified) out.push({ key: 'verified', label: 'Passed every check', remove: () => update({ verified: false }) });
   if (f.free) out.push({ key: 'free', label: 'Free entry', remove: () => update({ free: false }) });
   return out;
 }

@@ -1,25 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon.tsx';
+import { rankOf } from '../game/loot.ts';
+import { useQuests, xpOf } from '../game/questLog.ts';
 
 type Theme = 'light' | 'dark';
 
 function initialTheme(): Theme {
   const saved = localStorage.getItem('theme');
   if (saved === 'light' || saved === 'dark') return saved;
-  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'dark';
 }
 
 export function Header({
   q,
   onSearch,
   onSources,
+  onQuestLog,
   updated,
 }: {
   q: string;
   onSearch: (q: string) => void;
   onSources: () => void;
+  onQuestLog: () => void;
   updated?: string;
 }) {
+  const quests = useQuests();
+  const xp = xpOf(quests);
+  const { rank, into, need } = rankOf(xp);
   const [text, setText] = useState(q);
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const input = useRef<HTMLInputElement>(null);
@@ -33,7 +40,7 @@ export function Header({
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#121210' : '#f1f2f0');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0c0d0f' : '#f1f2f0');
   }, [theme]);
 
   // "/" focuses search, as on most developer sites.
@@ -91,6 +98,13 @@ export function Header({
               <span className="updated-text">Updated {new Date(updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
             </button>
           )}
+          <button className="rank-chip" onClick={onQuestLog} aria-label={`Quest log: rank ${rank}, ${xp} XP, ${quests.length} quests`}>
+            <span className="rank-n">R{rank}</span>
+            <span className="rank-bar" aria-hidden="true">
+              <span style={{ width: `${(into / need) * 100}%` }} />
+            </span>
+            <span className="rank-q">{quests.length}</span>
+          </button>
           <button
             className="icon-btn"
             onClick={toggle}

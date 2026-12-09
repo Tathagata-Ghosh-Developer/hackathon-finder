@@ -118,6 +118,32 @@ for (const h of items) {
 }
 saveGeoCache();
 
+// Visitor verdicts from the ratings API (worker/): three or more reports move a listing's trust level.
+const ratingsApi = process.env.RATINGS_API?.replace(/\/$/, '');
+if (ratingsApi) {
+  try {
+    const res = await fetch(`${ratingsApi}/summary`, { signal: AbortSignal.timeout(20_000) });
+    const summary = (await res.json()) as Record<string, { legit: number; suspicious: number; n: number }>;
+    let flagged = 0;
+    for (const h of items) {
+      const s = summary[h.id];
+      if (!s) continue;
+      if (s.suspicious >= 3 && s.suspicious > s.legit) {
+        h.trust.checks.push('community-flagged');
+        h.trust.level = 'listed';
+        h.trust.score = Math.max(0, h.trust.score - 30);
+        flagged++;
+      } else if (s.legit >= 3 && s.legit > s.suspicious * 2) {
+        h.trust.checks.push('community-confirmed');
+        h.trust.score = Math.min(100, h.trust.score + 10);
+      }
+    }
+    console.log(`ratings: ${Object.keys(summary).length} rated, ${flagged} flagged by visitors`);
+  } catch (e) {
+    console.log(`ratings: unavailable (${(e as Error).message})`);
+  }
+}
+
 const rank: Record<string, number> = { ongoing: 0, open: 1, upcoming: 2 };
 const deadline = (h: Hackathon) => Date.parse(h.dates.registrationEnd ?? h.dates.end ?? h.dates.start ?? '9999-12-31');
 items = items.sort((a, b) => rank[a.status] - rank[b.status] || deadline(a) - deadline(b));

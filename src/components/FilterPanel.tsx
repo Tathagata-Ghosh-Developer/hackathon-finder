@@ -170,10 +170,10 @@ export function FilterPanel({ items, filters: f, index, now, update, reset, open
         {group('source', 'Listed on', sources, SOURCE_LABEL)}
 
         <fieldset className="fgroup">
-          <legend>Trust</legend>
+          <legend>Checks</legend>
           <label className="toggle">
             <input type="checkbox" checked={f.verified} onChange={(e) => update({ verified: e.target.checked })} />
-            <span>Verified listings only</span>
+            <span>Passed every automatic check</span>
           </label>
           <label className="toggle">
             <input type="checkbox" checked={f.free} onChange={(e) => update({ free: e.target.checked })} />

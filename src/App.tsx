@@ -9,10 +9,16 @@ import { MonthView } from './components/MonthView.tsx';
 import { SourcesDialog } from './components/SourcesDialog.tsx';
 import { Toolbar, type View } from './components/Toolbar.tsx';
 import { EMPTY, activeCount, fromQuery, matches, searchText, sortItems, toQuery, type Filters } from './lib/filters.ts';
-import { ago, plural } from './lib/format.ts';
+import { Hero } from './components/Hero.tsx';
+import { QuestLog } from './game/QuestLog.tsx';
+import { AchievementToasts, announce } from './game/Toasts.tsx';
+import { toggleQuest, useQuests } from './game/questLog.ts';
 import { useData } from './lib/useData.ts';
 
-const MapView = lazy(() => import('./components/MapView.tsx'));
+// With a MapTiler key the map view is a MapLibre 3D globe; without one it falls back to the Leaflet map.
+const MapView = lazy(() =>
+  import.meta.env.VITE_MAPTILER_KEY ? import('./components/MapLibreView.tsx') : import('./components/MapView.tsx'),
+);
 
 function readUrl() {
   const p = new URLSearchParams(location.search);
@@ -28,6 +34,9 @@ export function App() {
   const [openId, setOpenId] = useState<string | null>(initial.id);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const [focus, setFocus] = useState<Hackathon | null>(null);
+  const quests = useQuests();
   const deferred = useDeferredValue(filters);
 
   // Keep the address bar in step so every view can be bookmarked and shared.
@@ -64,8 +73,14 @@ export function App() {
   const update = useCallback((patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch })), []);
   const reset = useCallback(() => setFilters((f) => ({ ...EMPTY, sort: f.sort })), []);
 
-  const countries = useMemo(() => new Set(items.map((h) => h.location?.country).filter(Boolean)).size, [items]);
-  const platforms = data.phase === 'ready' ? data.meta.sources.filter((s) => s.count > 0).length : 0;
+  const acceptedIds = useMemo(() => new Set(quests.map((q) => q.id)), [quests]);
+  const accept = useCallback((h: Hackathon) => announce(toggleQuest(h)), []);
+  const showOnGlobe = useCallback((h: Hackathon) => {
+    setOpenId(null);
+    setFocus(h);
+    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, []);
+  const browse = useCallback(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' }), []);
 
   return (
     <>
@@ -74,21 +89,25 @@ export function App() {
         q={filters.q}
         onSearch={(q) => update({ q })}
         onSources={() => setSourcesOpen(true)}
+        onQuestLog={() => setLogOpen(true)}
         updated={data.phase === 'ready' ? data.meta.generatedAt : undefined}
       />
 
       {data.phase === 'ready' && (
-        <section className="intro wrap" aria-labelledby="intro-title">
-          <h1 id="intro-title">
-            Hackathons you can still enter, <span className="muted">worldwide</span>
-          </h1>
-          <p className="lede">
-            {plural(items.length, 'event')} open or upcoming in {plural(countries, 'country', 'countries')}, pulled from{' '}
-            {plural(platforms, 'platform')} and refreshed every night at midnight India time. Last update {ago(data.meta.generatedAt)}.
-          </p>
-        </section>
+        <Hero
+          items={items}
+          meta={data.meta}
+          focus={focus}
+          onOpen={open}
+          onBrowse={browse}
+          onQuestLog={() => setLogOpen(true)}
+          questCount={quests.length}
+        />
       )}
 
+      <div className="board-head wrap">
+        <h2 className="display">Quest board</h2>
+      </div>
       <div className="layout wrap">
         <FilterPanel
           items={items}
@@ -138,7 +157,7 @@ export function App() {
               ) : view === 'months' ? (
                 <MonthView items={results} onOpen={open} />
               ) : (
-                <ResultList items={results} onOpen={open} resetKey={JSON.stringify(deferred)} />
+                <ResultList items={results} onOpen={open} onAccept={accept} accepted={acceptedIds} resetKey={JSON.stringify(deferred)} />
               )}
             </>
           )}
@@ -165,7 +184,29 @@ export function App() {
         </p>
       </footer>
 
-      {openItem && <DetailDialog item={openItem} onClose={() => setOpenId(null)} />}
+      {openItem && (
+        <DetailDialog
+          item={openItem}
+          onClose={() => setOpenId(null)}
+          accepted={quests.some((q) => q.id === openItem.id)}
+          onAccept={() => accept(openItem)}
+          onShowOnGlobe={openItem.mode !== 'online' && openItem.location?.lat !== undefined ? () => showOnGlobe(openItem) : undefined}
+        />
+      )}
+      <QuestLog
+        open={logOpen}
+        onClose={() => setLogOpen(false)}
+        onOpenId={(id) => {
+          setLogOpen(false);
+          setOpenId(id);
+        }}
+        onRemove={(id) => {
+          const h = items.find((x) => x.id === id);
+          if (h) toggleQuest(h);
+          else localStorage.setItem('hf.quests.v1', JSON.stringify(quests.filter((q) => q.id !== id)));
+        }}
+      />
+      <AchievementToasts />
       {sourcesOpen && data.phase === 'ready' && <SourcesDialog meta={data.meta} onClose={() => setSourcesOpen(false)} />}
       {data.phase === 'ready' && openId && !openItem && <Missing onClose={() => setOpenId(null)} />}
     </>

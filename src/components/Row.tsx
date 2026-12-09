@@ -1,11 +1,18 @@
 import { memo } from 'react';
 import type { Hackathon } from '../../shared/types.ts';
 import { countdown, prizeLine, range } from '../lib/format.ts';
-import { AUDIENCE_LABEL, DOMAIN_LABEL, MODE_LABEL, SOURCE_LABEL, STATUS_LABEL, TIER_LABEL } from '../lib/labels.ts';
+import { AUDIENCE_LABEL, DOMAIN_LABEL, MODE_LABEL, SOURCE_LABEL, STATUS_LABEL } from '../lib/labels.ts';
+import { LEVEL, LOOT_COLOR, LOOT_LABEL, lootOf } from '../game/loot.ts';
 import { Icon } from './Icon.tsx';
 import { Logo } from './Logo.tsx';
 
-export const Row = memo(function Row({ h, onOpen }: { h: Hackathon; onOpen: (h: Hackathon) => void }) {
+export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
+  h: Hackathon;
+  onOpen: (h: Hackathon) => void;
+  onAccept: (h: Hackathon) => void;
+  accepted: boolean;
+}) {
+  const loot = lootOf(h);
   const cd = countdown(h);
   const prize = prizeLine(h);
   const where = h.mode === 'online' ? 'Online' : (h.location?.city ?? h.location?.text ?? h.location?.country ?? MODE_LABEL[h.mode]);
@@ -25,9 +32,9 @@ export const Row = memo(function Row({ h, onOpen }: { h: Hackathon; onOpen: (h: 
           {h.organizer && <span>{h.organizer}</span>}
           <span className="muted">on {h.sources.map((s) => SOURCE_LABEL[s]).join(' + ')}</span>
           {h.trust.level === 'verified' && (
-            <span className="verified" title="Passed every listing check">
+            <span className="verified" title="Passed every automatic listing check; no person has reviewed it">
               <Icon name="check" size={14} />
-              Verified
+              Auto-checked
             </span>
           )}
         </p>
@@ -56,13 +63,18 @@ export const Row = memo(function Row({ h, onOpen }: { h: Hackathon; onOpen: (h: 
           {prize && (
             <div>
               <dt className="sr-only">Prize</dt>
-              <dd className="mono">{prize}</dd>
+              <dd className="mono">
+                <span className="loot-dot" style={{ background: LOOT_COLOR[loot] }} title={LOOT_LABEL[loot]} />
+                {prize}
+              </dd>
             </div>
           )}
         </dl>
 
         <ul className="row-tags" aria-label="Labels">
-          <li className={`tier tier-${h.tier}`}>{TIER_LABEL[h.tier]}</li>
+          <li className="tier">
+            <span className="lvl">{LEVEL[h.tier].n}</span> {LEVEL[h.tier].name}
+          </li>
           <li>{audience}</li>
           {h.domains.slice(0, 3).map((d) => (
             <li key={d}>{DOMAIN_LABEL[d]}</li>
@@ -70,11 +82,16 @@ export const Row = memo(function Row({ h, onOpen }: { h: Hackathon; onOpen: (h: 
         </ul>
       </div>
 
-      <a className="btn btn-primary row-cta" href={h.registrationUrl} target="_blank" rel="noopener noreferrer">
-        Register
-        <Icon name="external" size={15} />
-        <span className="sr-only">for {h.title} (opens a new tab)</span>
-      </a>
+      <div className="row-actions">
+        <a className="btn btn-primary" href={h.registrationUrl} target="_blank" rel="noopener noreferrer">
+          Register
+          <Icon name="external" size={15} />
+          <span className="sr-only">for {h.title} (opens a new tab)</span>
+        </a>
+        <button className={`btn btn-quiet accept${accepted ? ' is-on' : ''}`} aria-pressed={accepted} onClick={() => onAccept(h)}>
+          {accepted ? 'In quest log' : 'Accept quest'}
+        </button>
+      </div>
     </article>
   );
 });

@@ -12,15 +12,19 @@
 <p class="muted">Last updated 9 December 2026</p>
 
 <h2>What this site collects</h2>
-<p>Nothing about you. Hackathon Finder has no accounts, no forms, no cookies, no analytics and no advertising. Your searches and filters stay in your browser's address bar.</p>
+<p>Hackathon Finder has no accounts, no cookies, no analytics and no advertising. Your searches and filters stay in your browser's address bar. The only thing you can send is a rating, described below.</p>
+
+<h2>Ratings and feedback</h2>
+<p>If you rate a hackathon, the site stores your star rating, learning score, your legit or suspicious verdict, whether you took part, and any comment you write, against that hackathon. Comments are shown publicly without a name. No account is needed and your IP address is never stored: the server keeps only a one-way code derived from it with a secret key, so each person can rate each hackathon once. Comments that contain links or contact details are held back until they are reviewed. Ratings are stored in a Cloudflare D1 database.</p>
+<p>Before a rating is accepted, Cloudflare Turnstile checks that a person sent it. Turnstile runs in your browser and Cloudflare processes signals such as your IP address for that check, as its <a href="https://www.cloudflare.com/turnstile-privacy-policy/">Turnstile privacy addendum</a> describes. To have a rating or comment removed, open an issue on the project's GitHub page with the hackathon and the date.</p>
 
 <h2>What your browser stores</h2>
-<p>If you switch between the light and dark theme, your choice is saved in your browser's local storage under the key <code>theme</code>. It never leaves your device. Clear it from your browser settings at any time.</p>
+<p>Your theme choice (key <code>theme</code>) and your quest log, the hackathons you accept with their deadlines and your achievements (keys starting <code>hf.</code>), are saved in your browser's local storage. They never leave your device. Clear them from your browser settings at any time.</p>
 
 <h2>Services your browser talks to</h2>
 <ul>
 <li><strong>GitHub Pages</strong> serves the site. GitHub may log the IP address of each visit for security, as its <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a> describes.</li>
-<li><strong>CARTO</strong> serves the map tiles when you open the map view. Your browser requests them from basemaps.cartocdn.com, which sees your IP address. See <a href="https://carto.com/privacy">CARTO's privacy notice</a>.</li>
+<li><strong>MapTiler</strong> serves the map and its tiles when you open the map view, and sees your IP address. See <a href="https://www.maptiler.com/privacy-policy/">MapTiler's privacy policy</a>. If MapTiler is not configured, <strong>CARTO</strong> serves the map tiles instead. Your browser requests them from basemaps.cartocdn.com, which sees your IP address. See <a href="https://carto.com/privacy">CARTO's privacy notice</a>.</li>
 <li><strong>Hackathon platforms</strong> (Devpost, Unstop, Devfolio and others) host the event logos shown in the list, so your browser loads those images from their servers. The site asks your browser not to send them the page you came from.</li>
 <li><strong>Google Calendar</strong> opens only if you press "Add to Google Calendar".</li>
 </ul>
