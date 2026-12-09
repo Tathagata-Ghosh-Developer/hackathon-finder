@@ -1,0 +1,93 @@
+import type { Hackathon } from '../../shared/types.ts';
+
+const DAY = 86_400_000;
+
+const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+const dateYearFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const longFmt = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+});
+
+const utc = { timeZone: 'UTC' } as const;
+const dateFmtUtc = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', ...utc });
+const dateYearFmtUtc = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', ...utc });
+const dayFmtUtc = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', ...utc });
+
+/** Sources that publish only a date store it as midnight UTC; show those as plain dates, never as a local time. */
+const dateOnly = (iso: string) => !iso.includes('T') || /T00:00(:00(\.000)?)?(Z|\+00:00)$/.test(iso);
+
+export function shortDate(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const thisYear = d.getFullYear() === new Date().getFullYear();
+  if (dateOnly(iso)) return thisYear ? dateFmtUtc.format(d) : dateYearFmtUtc.format(d);
+  return thisYear ? dateFmt.format(d) : dateYearFmt.format(d);
+}
+
+export function longDate(iso?: string): string {
+  if (!iso) return '';
+  return dateOnly(iso) ? dayFmtUtc.format(new Date(iso)) : longFmt.format(new Date(iso));
+}
+
+export function range(a?: string, b?: string): string {
+  if (a && b) return `${shortDate(a)} to ${shortDate(b)}`;
+  return shortDate(a ?? b);
+}
+
+export function deadlineOf(h: Hackathon): string | undefined {
+  if (h.status === 'ongoing') return h.dates.end ?? h.dates.registrationEnd;
+  return h.dates.registrationEnd ?? h.dates.start ?? h.dates.end;
+}
+
+export function daysLeft(iso?: string, now = Date.now()): number | undefined {
+  if (!iso) return undefined;
+  return Math.ceil((Date.parse(iso) - now) / DAY);
+}
+
+/** "Closes in 3 days", "Ends today", "Starts in 2 weeks". */
+export function countdown(h: Hackathon, now = Date.now()): { text: string; urgent: boolean } | undefined {
+  const target = deadlineOf(h);
+  const d = daysLeft(target, now);
+  if (d === undefined) return undefined;
+  const verb = h.status === 'ongoing' ? 'Ends' : h.dates.registrationEnd ? 'Closes' : 'Starts';
+  const when = d <= 0 ? 'today' : d === 1 ? 'tomorrow' : d < 15 ? `in ${d} days` : d < 60 ? `in ${Math.round(d / 7)} weeks` : `in ${Math.round(d / 30)} months`;
+  return { text: `${verb} ${when}`, urgent: d <= 7 };
+}
+
+export function ago(iso: string, now = Date.now()): string {
+  const mins = Math.round((now - Date.parse(iso)) / 60_000);
+  if (mins < 2) return 'just now';
+  if (mins < 60) return `${mins} min ago`;
+  const h = Math.round(mins / 60);
+  if (h < 36) return `${h} h ago`;
+  return `${Math.round(h / 24)} days ago`;
+}
+
+const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+
+export function money(amount: number, currency = 'USD'): string {
+  if (currency === 'INR') {
+    if (amount >= 1e7) return `₹${trim(amount / 1e7)} Cr`;
+    if (amount >= 1e5) return `₹${trim(amount / 1e5)} L`;
+    return `₹${amount.toLocaleString('en-IN')}`;
+  }
+  const sym: Record<string, string> = { USD: '$', EUR: '€', GBP: '£', JPY: '¥' };
+  const s = sym[currency];
+  const n = amount >= 10_000 ? compact.format(amount) : amount.toLocaleString('en');
+  return s ? `${s}${n}` : `${n} ${currency}`;
+}
+
+const trim = (n: number) => (Math.round(n * 10) / 10).toString();
+
+export function prizeLine(h: Hackathon): string | undefined {
+  const p = h.prize;
+  if (p.amount && p.currency) {
+    const main = money(p.amount, p.currency);
+    return p.currency !== 'USD' && p.usd ? `${main} (≈ ${money(p.usd, 'USD')})` : main;
+  }
+  if (p.text) return p.text;
+  if (p.hasGoodies) return 'Swag and goodies';
+  return undefined;
+}
+
+export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;

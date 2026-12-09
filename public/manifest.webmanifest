@@ -1,0 +1,11 @@
+{
+  "name": "Hackathon Finder",
+  "short_name": "Hackathons",
+  "description": "Open and upcoming hackathons worldwide, verified and refreshed every three hours.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f2ec",
+  "theme_color": "#f4f2ec",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

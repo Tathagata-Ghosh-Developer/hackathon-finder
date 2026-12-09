@@ -1,0 +1,64 @@
+import { useMemo } from 'react';
+import type { Hackathon } from '../../shared/types.ts';
+import { prizeLine, shortDate } from '../lib/format.ts';
+import { MODE_LABEL, STATUS_LABEL } from '../lib/labels.ts';
+
+const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
+
+/** Groups events by the month they start (live events under "Happening now"). */
+export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: Hackathon) => void }) {
+  const groups = useMemo(() => {
+    const m = new Map<string, { label: string; sortKey: number; items: Hackathon[] }>();
+    for (const h of items) {
+      let key: string;
+      let label: string;
+      let sortKey: number;
+      if (h.status === 'ongoing') {
+        key = 'now';
+        label = 'Happening now';
+        sortKey = 0;
+      } else if (h.dates.start) {
+        const d = new Date(h.dates.start);
+        key = `${d.getFullYear()}-${d.getMonth()}`;
+        label = monthFmt.format(d);
+        sortKey = d.getFullYear() * 12 + d.getMonth();
+      } else {
+        key = 'tba';
+        label = 'Start date not announced';
+        sortKey = Number.MAX_SAFE_INTEGER;
+      }
+      const g = m.get(key) ?? { label, sortKey, items: [] };
+      g.items.push(h);
+      m.set(key, g);
+    }
+    for (const g of m.values()) g.items.sort((a, b) => Date.parse(a.dates.start ?? '') - Date.parse(b.dates.start ?? ''));
+    return [...m.values()].sort((a, b) => a.sortKey - b.sortKey);
+  }, [items]);
+
+  return (
+    <div className="months">
+      {groups.map((g) => (
+        <section key={g.label} className="month" aria-label={g.label}>
+          <h2 className="month-title">
+            {g.label} <span className="muted">{g.items.length}</span>
+          </h2>
+          <ul className="month-list">
+            {g.items.slice(0, 200).map((h) => (
+              <li key={h.id}>
+                <button className="month-row" onClick={() => onOpen(h)}>
+                  <time className="mono month-date">{shortDate(h.dates.start ?? h.dates.registrationEnd) || 'TBA'}</time>
+                  <span className="month-name">{h.title}</span>
+                  <span className="month-meta muted">
+                    {h.mode === 'online' ? 'Online' : (h.location?.city ?? h.location?.country ?? MODE_LABEL[h.mode])}
+                    {prizeLine(h) ? ` · ${prizeLine(h)}` : ''}
+                  </span>
+                  <span className={`status status-${h.status}`}>{STATUS_LABEL[h.status]}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
