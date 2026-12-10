@@ -1525,7 +1525,7 @@ dialog.detail::backdrop {
   background: var(--bg);
   color: var(--ink);
   border-bottom: 1px solid var(--line);
-  overflow: hidden;
+  overflow-x: clip; /* clip, not hidden: hidden would make the hero a scroll container and break the sticky stage */
 }
 
 .hero-copy {
@@ -1733,6 +1733,7 @@ dialog.detail::backdrop {
 
 .board-head {
   padding-top: clamp(28px, 4vw, 48px);
+  padding-bottom: 18px;
 }
 
 .board-head h2 {
