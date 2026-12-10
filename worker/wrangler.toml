@@ -5,11 +5,11 @@ compatibility_date = "2026-12-01"
 [vars]
 ALLOWED_ORIGINS = "https://tathagata-ghosh-developer.github.io,http://localhost:5173,http://localhost:4173"
 
-# Filled in by `npx wrangler d1 create hackathon-finder-ratings`.
+# Created with `npx wrangler d1 create hackathon-finder-ratings` (APAC).
 [[d1_databases]]
 binding = "DB"
 database_name = "hackathon-finder-ratings"
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_id = "ea792340-fa66-4c04-aea7-43500e5637af"
 
 # Secrets, set with `npx wrangler secret put <NAME>`:
 #   TURNSTILE_SECRET  Cloudflare Turnstile secret key

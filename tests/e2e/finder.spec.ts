@@ -65,6 +65,15 @@ test.describe('Quest board', () => {
     await expect(log.getByRole('listitem').filter({ hasText: 'First quest' }).getByText('Unlocked')).toBeAttached();
   });
 
+  test('details offer anonymous ratings with a human check', async () => {
+    await finder.goto();
+    const { dialog } = await finder.openDetails(finder.rows.first());
+    await expect(dialog.getByRole('heading', { name: 'Ratings from visitors' })).toBeVisible();
+    await expect(dialog.getByRole('group', { name: 'Your rating' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Submit rating' })).toBeVisible();
+    await expect(dialog.getByText('One rating per browser per hackathon', { exact: false })).toBeVisible();
+  });
+
   test('reduced motion hides the globe pause control and keeps everything usable', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await finder.goto();
