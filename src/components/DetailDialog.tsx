@@ -165,6 +165,46 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
           </section>
         )}
 
+        {h.past && h.past.editions.length > 0 && (
+          <section className="detail-sec past" aria-labelledby="past-title">
+            <h3 id="past-title">Previous editions</h3>
+            {h.past.editions.map((e) => (
+              <div key={e.url} className="past-ed">
+                <p className="past-head">
+                  <a href={e.url} target="_blank" rel="noopener noreferrer">
+                    {e.title}
+                  </a>
+                  <span className="muted small">
+                    {[e.dates, e.projects ? `${e.projects.toLocaleString('en')} projects` : '', e.registrations ? `${e.registrations.toLocaleString('en')} registered` : '', e.prize ? `${e.prize} in prizes` : '']
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </p>
+                {e.winners.length > 0 && (
+                  <ul className="past-winners">
+                    {e.winners.slice(0, 4).map((w) => (
+                      <li key={w.url || w.name}>
+                        <span className="iso-inline">
+                          <IsoCube tone="gold" size={9} tilt={false} />
+                        </span>
+                        <span>
+                          <a href={w.url} target="_blank" rel="noopener noreferrer">
+                            {w.name}
+                          </a>
+                          {w.awards[0] && <span className="muted small"> · {w.awards[0]}</span>}
+                          {w.tagline && <span className="past-tag">{w.tagline}</span>}
+                          {w.tech.length > 0 && <span className="past-tech">{w.tech.slice(0, 6).join(' · ')}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+            <p className="muted small">Winners as listed in each edition's Devpost gallery.</p>
+          </section>
+        )}
+
         {deadline && Date.parse(deadline) > Date.now() && (
           <section className="detail-sec" aria-label="Time left">
             <h3>{h.status === 'ongoing' ? 'Time until it ends' : 'Time left to register'}</h3>

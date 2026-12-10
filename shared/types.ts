@@ -107,6 +107,26 @@ export interface CollectedItem {
   organizerVerified?: boolean;
 }
 
+/** A winning project from an earlier edition, as Devpost lists it. */
+export interface PastWinner {
+  name: string;
+  url: string;
+  tagline: string;
+  awards: string[];
+  tech: string[];
+}
+
+/** An earlier edition of the same hackathon series (scripts/lib/past.ts). */
+export interface PastEdition {
+  title: string;
+  url: string;
+  dates?: string;
+  registrations?: number;
+  prize?: string;
+  projects?: number;
+  winners: PastWinner[];
+}
+
 /** Notes an AI model wrote from the listing text (scripts/lib/ai.ts). Shown with a label saying so. */
 export interface AiNotes {
   summary: string;
@@ -179,6 +199,7 @@ export interface Hackathon {
   firstSeen: string;
   updatedAt: string;
   ai?: AiNotes;
+  past?: { checkedAt: string; editions: PastEdition[] };
 }
 
 export interface SourceHealth {
@@ -196,5 +217,6 @@ export interface Meta {
   total: number;
   sources: SourceHealth[];
   fx: { base: 'USD'; date: string; rates: Record<string, number> };
-  ai?: { enabled: boolean; reused: number; fresh: number; pending: number; requests: number; models: string[]; error?: string };
+  past?: { reused: number; looked: number; found: number; errors: number };
+  ai?: { enabled: boolean; reused: number; fresh: number; pending: number; requests: number; models: string[]; error?: string; failures?: string[] };
 }

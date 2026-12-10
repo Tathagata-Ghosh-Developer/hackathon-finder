@@ -2724,3 +2724,54 @@ dialog.detail::backdrop {
   font-family: var(--pixel);
   color: var(--mint);
 }
+
+/* ---------- previous editions ---------- */
+
+.past {
+  display: grid;
+  gap: 14px;
+}
+
+.past-ed {
+  display: grid;
+  gap: 8px;
+}
+
+.past-head {
+  display: grid;
+  gap: 2px;
+  font-weight: 500;
+}
+
+.past-winners {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.past-winners li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+  font-size: 14px;
+}
+
+.past-winners .iso-stage {
+  width: 18px;
+  height: 18px;
+}
+
+.past-tag {
+  display: block;
+  color: var(--ink-2);
+}
+
+.past-tech {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}

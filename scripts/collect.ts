@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { SOURCE_IDS, type CollectedItem, type Hackathon, type Meta, type SourceHealth, type SourceId } from '../shared/types.ts';
 import { enrich, type EnrichReport } from './lib/ai.ts';
+import { attachPastEditions } from './lib/past.ts';
 import { loadFx } from './lib/fx.ts';
 import { continentOf, countryName, geocode, geoStats, saveGeoCache } from './lib/geo.ts';
 import { dedupe, normalize, statusOf, type Dropped } from './lib/normalize.ts';
@@ -89,6 +90,10 @@ for (const h of items) {
   if (prev) h.firstSeen = prev.firstSeen;
 }
 
+// Previous editions from Devpost, so tips can cite what actually won before.
+const past = await attachPastEditions(items, prevById);
+console.log(`past editions: ${JSON.stringify(past)}`);
+
 // AI notes from OpenRouter's free models: reused for unchanged listings, fetched for new ones within the daily budget.
 const ai: EnrichReport = await enrich(items, prevById);
 for (const h of items) {
@@ -171,6 +176,7 @@ const meta: Meta = {
   total: items.length,
   sources: health.sort((a, b) => a.source.localeCompare(b.source)),
   fx: { base: 'USD', date: fx.date, rates: Object.fromEntries(['INR', 'EUR', 'GBP'].map((c) => [c, fx.rates[c]])) },
+  past,
   ai,
 };
 

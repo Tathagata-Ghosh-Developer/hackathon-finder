@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-09T17:21:04.379Z",
-  "total": 553,
+  "generatedAt": "2026-12-10T12:48:58.031Z",
+  "total": 533,
   "sources": [
     {
       "source": "allhackathons",
@@ -12,7 +12,7 @@
       "source": "curated",
       "ok": true,
       "count": 12,
-      "ms": 12
+      "ms": 10
     },
     {
       "source": "devfolio",
@@ -103,11 +103,25 @@
   ],
   "fx": {
     "base": "USD",
-    "date": "2026-12-09T00:02:32.000Z",
+    "date": "2026-12-10T00:02:32.000Z",
     "rates": {
-      "INR": 92.673983,
-      "EUR": 0.920685,
-      "GBP": 0.768903
+      "INR": 92.641502,
+      "EUR": 0.919055,
+      "GBP": 0.766716
     }
+  },
+  "past": {
+    "reused": 0,
+    "looked": 6,
+    "found": 5,
+    "errors": 0
+  },
+  "ai": {
+    "enabled": true,
+    "reused": 0,
+    "fresh": 0,
+    "pending": 533,
+    "requests": 3,
+    "models": []
   }
 }

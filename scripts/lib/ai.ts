@@ -7,8 +7,9 @@ import { AUDIENCES, DOMAINS, TIERS, type AiNotes, type Audience, type Domain, ty
 import { sleep } from './http.ts';
 
 const API = 'https://openrouter.ai/api/v1';
-const BATCH = 8;
+const BATCH = 4;
 /** Free accounts get 50 requests a day (1,000 after a one-time $10 credit); stay under the smaller cap by default. */
+// Four listings a request keeps answers short enough that reasoning models do not run out of tokens mid-JSON.
 const MAX_REQUESTS = Number(process.env.AI_MAX_REQUESTS ?? 45);
 /** Free models allow 20 requests a minute. */
 const GAP_MS = 3_500;
@@ -24,7 +25,7 @@ interface ModelInfo {
 const SMALL_OR_NOT_CHAT = /(1\.7b|nano|lightning|toolcall|lyria|clip|embed|whisper|tts|image)/i;
 
 /** Free text models, best first: strict JSON output, then JSON mode, then the rest; larger context first. */
-async function freeModels(key: string): Promise<{ id: string; schema: boolean }[]> {
+export async function freeModels(key: string): Promise<{ id: string; schema: boolean }[]> {
   const res = await fetch(`${API}/models`, { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`openrouter models: HTTP ${res.status}`);
   const { data } = (await res.json()) as { data: ModelInfo[] };
@@ -52,6 +53,14 @@ function digest(h: Hackathon) {
     tags: h.tags.slice(0, 8),
     fee: h.fee,
     source: h.source,
+    // Facts about earlier editions, collected from Devpost; the model may cite only these.
+    past: (h.past?.editions ?? []).map((e) => ({
+      edition: e.title,
+      projects: e.projects,
+      registrations: e.registrations,
+      prize: e.prize,
+      winners: e.winners.slice(0, 4).map((w) => ({ name: w.name, built: w.tagline, awards: w.awards.slice(0, 2), tech: w.tech.slice(0, 8) })),
+    })),
   };
 }
 
@@ -64,7 +73,7 @@ For every listing return:
 - audience: who may enter, from: ${AUDIENCES.join(', ')}. Use "open" when the listing sets no restriction. Empty array if unclear.
 - tier: one of ${TIERS.join(', ')}. beginner = first-timers welcome; intermediate = needs a working prototype; advanced = large prizes or expert problems; specialised = needs domain expertise (security, hardware, space, quantum, finance and similar).
 - domains: up to three from: ${DOMAINS.join(', ')}.
-- tips: two or three short, practical preparation steps grounded in this listing's themes, rules or judging, each under 120 characters. If the listing gives too little to go on, return an empty array.
+- tips: two or three short, practical preparation steps, each under 160 characters. When a listing has a "past" array, base at least one tip on it: name a winning project, what it built, or tools the winners used, and the edition. Use only facts in "past"; never add details about earlier editions from memory. Otherwise ground the tips in this listing's themes, rules or judging. If there is too little to go on, return an empty array.
 - flags: warning signs only when the text shows them: "pay-to-enter", "guaranteed-job-claim", "no-organiser", "contact-off-platform", "unclear-prize". Otherwise an empty array.
 Reply with JSON only: {"items":[{"id","summary","audience","tier","domains","tips","flags"}]} with one item per listing, same ids.`;
 
@@ -113,7 +122,7 @@ function sanitize(raw: Record<string, unknown>, model: string, hash: string): Ai
     audience: pick<Audience>(raw.audience, AUDIENCES, 6),
     tier,
     domains: pick<Domain>(raw.domains, DOMAINS, 3),
-    tips: Array.isArray(raw.tips) ? raw.tips.map((t) => clean(t, 140)).filter(Boolean).slice(0, 3) : [],
+    tips: Array.isArray(raw.tips) ? raw.tips.map((t) => clean(t, 180)).filter(Boolean).slice(0, 3) : [],
     flags: Array.isArray(raw.flags) ? raw.flags.filter((f): f is string => typeof f === 'string' && FLAGS.has(f)).slice(0, 5) : [],
     model,
     hash,
@@ -127,7 +136,7 @@ function parseJson(text: string): { items?: Record<string, unknown>[] } {
   return JSON.parse(start >= 0 ? text.slice(start, end + 1) : text);
 }
 
-async function ask(key: string, model: { id: string; schema: boolean }, batch: Hackathon[]): Promise<Map<string, AiNotes>> {
+export async function ask(key: string, model: { id: string; schema: boolean }, batch: Hackathon[]): Promise<Map<string, AiNotes>> {
   const res = await fetch(`${API}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -139,18 +148,21 @@ async function ask(key: string, model: { id: string; schema: boolean }, batch: H
     body: JSON.stringify({
       model: model.id,
       temperature: 0.2,
-      max_tokens: 3_000,
+      max_tokens: 6_000,
+      // Reasoning models spend output tokens on thinking; keep it short so the JSON answer fits.
+      reasoning: { effort: 'low', exclude: true },
       messages: [
         { role: 'system', content: SYSTEM },
         { role: 'user', content: JSON.stringify(batch.map(digest)) },
       ],
       ...(model.schema ? { response_format: { type: 'json_schema', json_schema: SCHEMA } } : {}),
     }),
-    signal: AbortSignal.timeout(120_000),
+    signal: AbortSignal.timeout(180_000),
   });
   if (!res.ok) throw Object.assign(new Error(`${model.id}: HTTP ${res.status}`), { status: res.status });
   const body = (await res.json()) as { choices?: { message?: { content?: string } }[]; model?: string };
   const text = body.choices?.[0]?.message?.content ?? '';
+  if (!text.trim()) throw new Error(`${model.id}: empty answer`);
   const parsed = parseJson(text);
   const byId = new Map(batch.map((h) => [h.id, h]));
   const out = new Map<string, AiNotes>();
@@ -171,12 +183,14 @@ export interface EnrichReport {
   requests: number;
   models: string[];
   error?: string;
+  /** Why requests failed, for the workflow log. */
+  failures: string[];
 }
 
 /** Attaches AI notes to every listing: reused when the listing is unchanged, fetched when new, within the daily budget. */
 export async function enrich(items: Hackathon[], previous: Map<string, Hackathon>): Promise<EnrichReport> {
   const key = process.env.OPENROUTER_API_KEY;
-  const report: EnrichReport = { enabled: Boolean(key), reused: 0, fresh: 0, pending: 0, requests: 0, models: [] };
+  const report: EnrichReport = { enabled: Boolean(key), reused: 0, fresh: 0, pending: 0, requests: 0, models: [], failures: [] };
 
   const todo: Hackathon[] = [];
   for (const h of items) {
@@ -228,6 +242,7 @@ export async function enrich(items: Hackathon[], previous: Map<string, Hackathon
       i += BATCH;
     } catch (e) {
       const status = (e as { status?: number }).status;
+      if (report.failures.length < 8) report.failures.push(`${models[m].id}: ${(e as Error).message.slice(0, 120)}`);
       // 429 on a free model can mean the daily cap for the whole account: stop rather than burn the rest.
       if (status === 429 && m === models.length - 1) {
         report.error = 'rate limited on every free model; the rest waits for the next run';
