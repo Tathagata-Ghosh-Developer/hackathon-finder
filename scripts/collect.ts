@@ -103,6 +103,12 @@ for (const h of items) {
   if (h.ai.tier) h.tier = h.ai.tier;
   if (h.ai.domains.length) h.domains = h.ai.domains;
   if (!h.trust.checks.includes('ai-labelled')) h.trust.checks.push('ai-labelled');
+  // A fee written in the description but missing from the platform's fee field: correct the field.
+  if (h.ai.flags.includes('pay-to-enter') && h.fee !== 'paid') {
+    h.fee = 'paid';
+    h.trust.checks = h.trust.checks.filter((c) => c !== 'no-entry-fee');
+    h.trust.level = 'listed';
+  }
   if (h.ai.flags.some((f) => f === 'pay-to-enter' || f === 'guaranteed-job-claim')) {
     h.trust.level = 'listed';
     h.trust.score = Math.max(0, h.trust.score - 25);
