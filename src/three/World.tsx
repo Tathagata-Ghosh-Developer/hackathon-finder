@@ -20,6 +20,8 @@ export interface WorldProps extends PickHandlers {
   active: boolean;
   reducedMotion: boolean;
   compact: boolean;
+  /** The browser dropped the WebGL context (common on phones under memory pressure). */
+  onContextLost?: () => void;
 }
 
 const BASE = import.meta.env.BASE_URL;
@@ -69,7 +71,7 @@ function CameraRig({ focus, distance, controls }: { focus?: Hackathon | null; di
   return null;
 }
 
-function Scene({ items, focus, reducedMotion, compact, effects, onHover, onPick }: Omit<WorldProps, 'active'> & { effects: boolean }) {
+function Scene({ items, focus, reducedMotion, compact, effects, onHover, onPick }: Omit<WorldProps, 'active' | 'onContextLost'> & { effects: boolean }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const placed = useMemo(() => items.filter((h) => h.mode !== 'online' && h.location?.lat !== undefined), [items]);
   const online = useMemo(() => items.filter((h) => h.mode === 'online').slice(0, 260), [items]);
@@ -78,7 +80,7 @@ function Scene({ items, focus, reducedMotion, compact, effects, onHover, onPick 
 
   return (
     <>
-      <color attach="background" args={['#0b0c0e']} />
+      <color attach="background" args={['#0d0e12']} />
       <ambientLight intensity={0.25} />
       <directionalLight position={[-3, 2.5, 4]} intensity={2.2} color="#fff1d6" />
       <directionalLight position={[3, -1, -3]} intensity={0.8} color="#9db0d6" />
@@ -90,7 +92,7 @@ function Scene({ items, focus, reducedMotion, compact, effects, onHover, onPick 
           <meshBasicMaterial color="#0e0f12" />
         </mesh>
         <Suspense fallback={null}>
-          <LandDots url={`${BASE}globe/land.bin`} color="#a29c8c" size={compact ? 6.5 : 8} twinkle={!reducedMotion} />
+          <LandDots url={`${BASE}globe/land.bin`} color="#b3ad9f" size={compact ? 6.5 : 8} twinkle={!reducedMotion} />
         </Suspense>
         <Beacons items={placed} intro={!reducedMotion} onHover={onHover} onPick={onPick} />
         <OrbitGems items={online} spin={!reducedMotion} onHover={onHover} onPick={onPick} />
@@ -137,6 +139,12 @@ export default function World(props: WorldProps) {
       frameloop={props.active ? 'always' : 'never'}
       camera={{ position: (props.compact ? latLngToVec3(18, 79, 5.6).toArray() : START) as [number, number, number], fov: 38, near: 0.1, far: 50 }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
+      onCreated={({ gl }) => {
+        gl.domElement.addEventListener('webglcontextlost', (e) => {
+          e.preventDefault();
+          props.onContextLost?.();
+        });
+      }}
       aria-label="Rotating globe of hackathons: pillars mark in-person events, gems on the ring mark online events"
       role="img"
     >
@@ -151,7 +159,15 @@ export default function World(props: WorldProps) {
           setEffects(false);
         }}
       />
-      <Scene {...props} effects={effects} />
+      <Scene
+        items={props.items}
+        focus={props.focus}
+        reducedMotion={props.reducedMotion}
+        compact={props.compact}
+        onHover={props.onHover}
+        onPick={props.onPick}
+        effects={effects}
+      />
     </Canvas>
   );
 }

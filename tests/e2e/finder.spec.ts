@@ -1,0 +1,107 @@
+import { expect, test } from '@playwright/test';
+import { FinderPage } from './pages/FinderPage.ts';
+
+test.describe('Quest board', () => {
+  let finder: FinderPage;
+  const errors: string[] = [];
+
+  test.beforeEach(async ({ page }) => {
+    errors.length = 0;
+    page.on('pageerror', (e) => errors.push(e.message));
+    finder = new FinderPage(page);
+  });
+
+  test.afterEach(() => {
+    expect(errors, 'no uncaught page errors').toEqual([]);
+  });
+
+  test('the list renders before the 3D globe loads', async ({ page }) => {
+    await page.goto('/');
+    await expect(finder.rows.first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Quest board' })).toBeVisible();
+    // The globe arrives later, once the page is idle, and offers a pause control.
+    await expect(page.getByRole('img', { name: /Rotating globe of hackathons/ })).toBeAttached({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: 'Pause globe' })).toBeVisible();
+  });
+
+  test('a format filter narrows the list, shows a chip, and clears', async () => {
+    await finder.goto();
+    const all = await finder.count();
+    await finder.filters.getByRole('button', { name: /^Online/ }).click();
+    await expect.poll(() => finder.count()).toBeLessThan(all);
+    const chip = finder.board.getByRole('button', { name: 'Remove filter: Online' });
+    await expect(chip).toBeVisible();
+    await finder.board.getByRole('button', { name: 'Clear all' }).click();
+    await expect(chip).toBeHidden();
+    await expect.poll(() => finder.count()).toBe(all);
+  });
+
+  test('details show the deadline with its date and close on Escape', async ({ page }) => {
+    await finder.goto();
+    const { dialog } = await finder.openDetails(finder.rows.first());
+    await expect(dialog.getByRole('link', { name: /^Register on/ })).toBeVisible();
+    await expect(dialog.getByRole('timer')).toBeVisible();
+    const tz = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' '));
+    await expect(dialog.getByText(`(${tz})`, { exact: false })).toBeVisible(); // the deadline line ends with the visitor's time zone
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+
+  test('accepting a quest adds XP, a toast, an achievement and a quest log entry', async ({ page }) => {
+    await finder.goto();
+    const row = finder.rows.first();
+    const name = await finder.title(row).innerText();
+    await row.getByRole('button', { name: 'Accept quest' }).click();
+    const status = page.getByRole('status').filter({ hasText: 'Challenge accepted' });
+    await expect(status).toBeVisible();
+    await expect(page.getByRole('status').getByText('First quest')).toBeVisible();
+    await expect(row.getByRole('button', { name: 'In quest log' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(finder.questLogButton).toHaveAccessibleName(/1 quests/);
+
+    await finder.questLogButton.click();
+    const log = page.getByRole('dialog', { name: 'Quest log' });
+    await expect(log).toBeVisible();
+    await expect(log.getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(log.getByRole('listitem').filter({ hasText: 'First quest' }).getByText('Unlocked')).toBeAttached();
+  });
+
+  test('reduced motion hides the globe pause control and keeps everything usable', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await finder.goto();
+    await expect(page.getByRole('button', { name: 'Pause globe' })).toHaveCount(0);
+    const { dialog } = await finder.openDetails(finder.rows.first());
+    await expect(dialog).toBeVisible();
+  });
+
+  test('the light theme applies from a saved choice', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('theme', 'light'));
+    await finder.goto();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  });
+});
+
+test.describe('Phone @phone', () => {
+  test('filters open as a bottom sheet that the Back button closes', async ({ page }) => {
+    const finder = new FinderPage(page);
+    await finder.goto();
+    await page.getByRole('button', { name: /^Filters/ }).click();
+    const show = finder.filters.getByRole('button', { name: /^Show [\d,]+ hackathons$/ });
+    await expect(show).toBeVisible();
+    await page.goBack();
+    // A closed sheet slides off screen and turns inert, so nothing in it can be reached.
+    await expect(finder.filters).toHaveAttribute('inert', '');
+    await expect(page).toHaveURL(/localhost:4173\/$/);
+  });
+
+  for (const width of [320, 390]) {
+    test(`nothing scrolls sideways at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const finder = new FinderPage(page);
+      await finder.goto();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBe(0);
+    });
+  }
+});

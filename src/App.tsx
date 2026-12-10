@@ -10,9 +10,11 @@ import { SourcesDialog } from './components/SourcesDialog.tsx';
 import { Toolbar, type View } from './components/Toolbar.tsx';
 import { EMPTY, activeCount, fromQuery, matches, searchText, sortItems, toQuery, type Filters } from './lib/filters.ts';
 import { Hero } from './components/Hero.tsx';
+import { Mascot } from './game/Mascot.tsx';
 import { QuestLog } from './game/QuestLog.tsx';
 import { AchievementToasts, announce } from './game/Toasts.tsx';
-import { toggleQuest, useQuests } from './game/questLog.ts';
+import { isAccepted, toggleQuest, useQuests } from './game/questLog.ts';
+import { XP } from './game/loot.ts';
 import { useData } from './lib/useData.ts';
 
 // With a MapTiler key the map view is a MapLibre 3D globe; without one it falls back to the Leaflet map.
@@ -45,7 +47,7 @@ export function App() {
     if (view !== 'list') q.set('view', view);
     if (openId) q.set('id', openId);
     const next = `${location.pathname}${q.size ? `?${q}` : ''}`;
-    if (next !== `${location.pathname}${location.search}`) history.replaceState(null, '', next);
+    if (next !== `${location.pathname}${location.search}`) history.replaceState(history.state, '', next);
   }, [filters, view, openId]);
 
   useEffect(() => {
@@ -73,8 +75,13 @@ export function App() {
   const update = useCallback((patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch })), []);
   const reset = useCallback(() => setFilters((f) => ({ ...EMPTY, sort: f.sort })), []);
 
+  const closeFilters = useCallback(() => setFiltersOpen(false), []);
   const acceptedIds = useMemo(() => new Set(quests.map((q) => q.id)), [quests]);
-  const accept = useCallback((h: Hackathon) => announce(toggleQuest(h)), []);
+  const accept = useCallback((h: Hackathon) => {
+    const wasOn = isAccepted(h.id);
+    const unlocked = toggleQuest(h);
+    if (!wasOn) announce({ title: h.title, xp: XP[h.tier] }, unlocked);
+  }, []);
   const showOnGlobe = useCallback((h: Hackathon) => {
     setOpenId(null);
     setFocus(h);
@@ -117,7 +124,7 @@ export function App() {
           update={update}
           reset={reset}
           open={filtersOpen}
-          onClose={() => setFiltersOpen(false)}
+          onClose={closeFilters}
           resultCount={results.length}
         />
 
@@ -144,6 +151,9 @@ export function App() {
               />
               {results.length === 0 ? (
                 <div className="empty">
+                  <div className="cameo">
+                    <Mascot size={64} say="Zero matches. Touch grass or drop a filter" />
+                  </div>
                   <h2>No hackathons match all of these filters</h2>
                   <p>Remove a filter or two; online events also count for every region you have not picked.</p>
                   <button className="btn" onClick={reset}>

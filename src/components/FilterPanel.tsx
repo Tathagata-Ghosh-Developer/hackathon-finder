@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { motion, useDragControls } from 'motion/react';
+import { springs, useSafeMotion } from '../lib/motion-tokens.ts';
 import { AUDIENCES, DOMAINS, KINDS, TIERS, type Hackathon } from '../../shared/types.ts';
 import { facetCounts, type Filters } from '../lib/filters.ts';
 import { plural } from '../lib/format.ts';
@@ -26,20 +28,38 @@ interface Props {
 
 export function FilterPanel({ items, filters: f, index, now, update, reset, open, onClose, resultCount }: Props) {
   const dialog = useRef<HTMLDivElement>(null);
+  const drag = useDragControls();
+  const { reduce } = useSafeMotion();
+  const [sheet, setSheet] = useState(() => matchMedia('(max-width: 1023px)').matches);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
-  // On small screens the panel is a full-screen sheet: lock the page behind it and close on Escape.
+  useEffect(() => {
+    const mq = matchMedia('(max-width: 1023px)');
+    const on = () => setSheet(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+
+  // On small screens the panel is a bottom sheet: lock the page behind it, close on Escape,
+  // and let the phone's Back button close it instead of leaving the page.
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current();
     addEventListener('keydown', onKey);
     dialog.current?.querySelector<HTMLElement>('button, input, select')?.focus();
+    history.pushState({ ...(history.state ?? {}), hfSheet: true }, '');
+    const onPop = () => closeRef.current();
+    addEventListener('popstate', onPop);
     return () => {
       document.body.style.overflow = prev;
       removeEventListener('keydown', onKey);
+      removeEventListener('popstate', onPop);
+      if (history.state?.hfSheet) history.back();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   const sources = useMemo(() => [...new Set(items.flatMap((h) => h.sources))].sort(), [items]);
   const countries = useMemo(() => {
@@ -84,7 +104,26 @@ export function FilterPanel({ items, filters: f, index, now, update, reset, open
   };
 
   return (
-    <aside className={`filters${open ? ' filters-open' : ''}`} aria-label="Filters">
+    <>
+    {sheet && open && <motion.div className="filters-backdrop" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} />}
+    <motion.aside
+      className={`filters${open ? ' filters-open' : ''}`}
+      aria-label="Filters"
+      inert={sheet && !open}
+      drag={sheet ? 'y' : false}
+      dragListener={false}
+      dragControls={drag}
+      dragConstraints={{ top: 0, bottom: 0 }}
+      dragElastic={{ top: 0, bottom: 0.7 }}
+      onDragEnd={(_, info) => {
+        if (info.offset.y > 120 || info.velocity.y > 500) onClose();
+      }}
+      initial={false}
+      animate={sheet ? { y: open ? 0 : '104%', rotateX: open || reduce ? 0 : 8 } : { y: 0, rotateX: 0 }}
+      transition={springs.gentle}
+      style={{ transformPerspective: 1200 }}
+    >
+      {sheet && <div className="filters-grab" onPointerDown={(e) => drag.start(e)} aria-hidden="true" />}
       <div
         ref={dialog}
         className="filters-inner"
@@ -187,6 +226,7 @@ export function FilterPanel({ items, filters: f, index, now, update, reset, open
           </button>
         </div>
       </div>
-    </aside>
+    </motion.aside>
+    </>
   );
 }

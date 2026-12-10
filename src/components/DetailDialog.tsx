@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Hackathon } from '../../shared/types.ts';
 import { downloadIcs, googleCalendarUrl } from '../lib/calendar.ts';
-import { countdown, longDate, money, shortDate } from '../lib/format.ts';
+import { countdown, deadlineOf, longDate, money, shortDate } from '../lib/format.ts';
+import { motion } from 'motion/react';
+import { Countdown } from '../game/Countdown.tsx';
+import { IsoCube } from '../game/IsoCube.tsx';
+import { Clutch, Gob } from '../game/Voxel.tsx';
+import { motionTokens, springs } from '../lib/motion-tokens.ts';
 import {
   AUDIENCE_LABEL, DOMAIN_LABEL, KIND_LABEL, MODE_LABEL, SOURCE_LABEL, STATUS_LABEL, TIER_HINT, TRUST_CHECK_LABEL,
 } from '../lib/labels.ts';
 import { Icon } from './Icon.tsx';
 import { Ratings } from './Ratings.tsx';
 import { ratingsEnabled } from '../game/ratings.ts';
-import { LEVEL, LOOT_COLOR, LOOT_LABEL, LOOT_RANGE, lootOf } from '../game/loot.ts';
+import { LEVEL, LEVEL_TONE, LOOT_COLOR, LOOT_LABEL, LOOT_RANGE, lootOf } from '../game/loot.ts';
 import { Logo } from './Logo.tsx';
 
 export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlobe }: {
@@ -34,6 +39,13 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
   }, [onClose]);
 
   const cd = countdown(h);
+  const deadline = deadlineOf(h);
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ');
+  const reportUrl = `https://github.com/Tathagata-Ghosh-Developer/hackathon-finder/issues/new?${new URLSearchParams({
+    title: `Listing problem: ${h.title}`,
+    body: `Listing: ${h.title}\nID: ${h.id}\nSource page: ${h.url}\n\nWhat is wrong (fake, closed, wrong dates, wrong prize, fee not shown...):\n`,
+    labels: 'listing-report',
+  })}`;
   const gcal = googleCalendarUrl(h);
   const share = async () => {
     const url = location.href;
@@ -95,9 +107,15 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
               Download .ics
             </button>
           )}
-          <button className={`btn accept${accepted ? ' is-on' : ''}`} aria-pressed={accepted} onClick={onAccept}>
+          <motion.button
+            className={`btn accept${accepted ? ' is-on' : ''}`}
+            aria-pressed={accepted}
+            onClick={onAccept}
+            whileTap={{ scale: motionTokens.scale.press }}
+            transition={springs.snappy}
+          >
             {accepted ? 'In quest log' : 'Accept quest'}
-          </button>
+          </motion.button>
           {onShowOnGlobe && (
             <button className="btn" onClick={onShowOnGlobe}>
               <Icon name="globe" size={15} />
@@ -109,19 +127,52 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
           </button>
         </div>
 
+        {deadline && Date.parse(deadline) > Date.now() && (
+          <section className="detail-sec" aria-label="Time left">
+            <h3>{h.status === 'ongoing' ? 'Time until it ends' : 'Time left to register'}</h3>
+            <div className={cd?.urgent ? 'countdown-wrap urgent' : 'countdown-wrap'}>
+              <Countdown to={deadline} label={h.status === 'ongoing' ? `Time until ${h.title} ends` : `Time left to register for ${h.title}`} />
+            </div>
+            <p className="deadline-when">
+              {longDate(deadline)} ({tz})
+            </p>
+            {cd?.urgent && (
+              <div className="cameo">
+                <Clutch size={52} say="Closing soon, no cap" />
+              </div>
+            )}
+          </section>
+        )}
+
+        {(h.sources.includes('mlh') || h.fee === 'paid' || h.trust.checks.includes('community-flagged')) && (
+          <div className="flags" aria-label="Flags">
+            {h.sources.includes('mlh') && <span className="flag flag-good">MLH member event: free to enter, published rules</span>}
+            {h.fee === 'paid' && <span className="flag flag-warn">Entry fee: check what it pays for before you register</span>}
+            {h.trust.checks.includes('community-flagged') && <span className="flag flag-warn">Reported as suspicious by visitors</span>}
+          </div>
+        )}
+
         <Timeline h={h} />
 
         <dl className="facts">
           <Fact label="Format">{MODE_LABEL[h.mode]}{h.mode !== 'online' && where ? ` · ${where}` : ''}</Fact>
           <Fact label="Type">{KIND_LABEL[h.kind]}</Fact>
           <Fact label="Level">
-            {LEVEL[h.tier].n} · {LEVEL[h.tier].name}
+            <span className="iso-inline">
+              <IsoCube tone={LEVEL_TONE[h.tier]} size={12} tilt={false} />
+            </span>{' '}
+            <span className="pixel">{LEVEL[h.tier].n}</span> · {LEVEL[h.tier].name}
             <span className="fact-sub">{TIER_HINT[h.tier]}</span>
           </Fact>
           <Fact label="Who can join">
             {h.audience.includes('open') ? 'Open to all' : h.audience.map((a) => AUDIENCE_LABEL[a]).join(', ')}
             {h.eligibility && <span className="fact-sub">“{h.eligibility}”</span>}
           </Fact>
+          {lootOf(h) === 'gold' && (
+            <div className="fact cameo-fact">
+              <Gob size={48} say="W prize pool" />
+            </div>
+          )}
           <Fact label="Loot">
             <span className="loot-dot" style={{ background: LOOT_COLOR[lootOf(h)] }} />
             {LOOT_LABEL[lootOf(h)]}
@@ -194,6 +245,10 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
           <p className="small">
             <a href={h.url} target="_blank" rel="noopener noreferrer">
               Original listing
+            </a>
+            <span aria-hidden="true"> · </span>
+            <a href={reportUrl} target="_blank" rel="noopener noreferrer">
+              Report a problem with this listing
             </a>
           </p>
         </section>

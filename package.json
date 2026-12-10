@@ -11,7 +11,8 @@
     "collect": "node scripts/collect.ts",
     "source": "node scripts/run-source.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.scripts.json",
-    "globe": "node scripts/build-globe.ts"
+    "globe": "node scripts/build-globe.ts",
+    "test:e2e": "playwright test"
   },
   "engines": {
     "node": ">=22.18"
@@ -37,6 +38,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261208.1",
+    "@playwright/test": "^1.65.2",
     "@types/d3-geo": "^3.1.1",
     "@types/leaflet": "^1.9.23",
     "@types/leaflet.markercluster": "^1.5.6",

@@ -1,22 +1,40 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { motionTokens, springs, useSafeMotion } from '../lib/motion-tokens.ts';
+import { IsoCube } from './IsoCube.tsx';
+import { Mascot } from './Mascot.tsx';
 import type { Achievement } from './questLog.ts';
 
-const EVENT = 'hf:achievement';
+const EVENT = 'hf:toast';
 
-export function announce(list: Achievement[]) {
-  if (list.length) dispatchEvent(new CustomEvent<Achievement[]>(EVENT, { detail: list }));
+type Toast =
+  | { kind: 'accepted'; key: number; title: string; xp: number }
+  | { kind: 'achievement'; key: number; name: string; detail: string };
+
+type ToastInput = { kind: 'accepted'; title: string; xp: number } | { kind: 'achievement'; name: string; detail: string };
+
+function emit(list: ToastInput[]) {
+  if (list.length) dispatchEvent(new CustomEvent<ToastInput[]>(EVENT, { detail: list }));
 }
 
-/** Achievement unlocks slide in at the bottom of the screen and leave after five seconds. */
+/** Called after a quest is accepted: Bit puts on its shades, then any unlocked achievements follow. */
+export function announce(accepted: { title: string; xp: number } | null, achievements: Achievement[]) {
+  emit([
+    ...(accepted ? [{ kind: 'accepted' as const, ...accepted }] : []),
+    ...achievements.map((a) => ({ kind: 'achievement' as const, name: a.name, detail: a.detail })),
+  ]);
+}
+
+/** Bottom-corner toasts. Each leaves after five seconds; the newest sits at the bottom. */
 export function AchievementToasts() {
-  const [items, setItems] = useState<(Achievement & { key: number })[]>([]);
+  const [items, setItems] = useState<Toast[]>([]);
+  const { reduce } = useSafeMotion();
 
   useEffect(() => {
     const on = (e: Event) => {
-      const list = (e as CustomEvent<Achievement[]>).detail.map((a, i) => ({ ...a, key: Date.now() + i }));
-      setItems((cur) => [...cur, ...list]);
-      for (const a of list) setTimeout(() => setItems((cur) => cur.filter((x) => x.key !== a.key)), 5000);
+      const list = (e as CustomEvent<ToastInput[]>).detail.map((t, i) => ({ ...t, key: Date.now() + i }) as Toast);
+      setItems((cur) => [...cur, ...list].slice(-3));
+      for (const t of list) setTimeout(() => setItems((cur) => cur.filter((x) => x.key !== t.key)), 5000);
     };
     addEventListener(EVENT, on);
     return () => removeEventListener(EVENT, on);
@@ -25,24 +43,37 @@ export function AchievementToasts() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       <AnimatePresence>
-        {items.map((a) => (
+        {items.map((t) => (
           <motion.div
-            key={a.key}
+            key={t.key}
             className="toast-ach"
             layout
-            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: motionTokens.distance.lg, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, transition: { duration: 0.18 } }}
-            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+            exit={{ opacity: 0, transition: { duration: motionTokens.duration.fast } }}
+            transition={springs.reward}
           >
-            <svg className="ach-mark" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-              <path d="M7 4h10v4a5 5 0 0 1-10 0V4Z" fill="var(--gold)" />
-              <path d="M12 13v4M8.5 20h7M7 6H4c0 2.5 1.4 4 3.2 4.3M17 6h3c0 2.5-1.4 4-3.2 4.3" stroke="var(--gold)" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-            </svg>
-            <div>
-              <p className="ach-title">Achievement unlocked: {a.name}</p>
-              <p className="ach-detail">{a.detail}</p>
-            </div>
+            {t.kind === 'accepted' ? (
+              <>
+                <Mascot size={44} cool />
+                <div>
+                  <p className="ach-title">Challenge accepted</p>
+                  <p className="ach-detail">
+                    {t.title} is in your quest log. <span className="pixel">+{t.xp} XP</span>
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <IsoCube tone="gold" size={20} tilt={false} />
+                <div>
+                  <p className="ach-title">
+                    <span className="pixel ach-tag">Unlocked</span> {t.name}
+                  </p>
+                  <p className="ach-detail">{t.detail}</p>
+                </div>
+              </>
+            )}
           </motion.div>
         ))}
       </AnimatePresence>

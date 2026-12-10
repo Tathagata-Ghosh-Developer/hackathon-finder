@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, Reorder, useReducedMotion } from 'motion/react';
+import { IsoCube } from './IsoCube.tsx';
+import { Mascot } from './Mascot.tsx';
+import { motionTokens, springs } from '../lib/motion-tokens.ts';
 import { Icon } from '../components/Icon.tsx';
 import { daysLeft, shortDate } from '../lib/format.ts';
-import { LEVEL, LOOT_COLOR, LOOT_LABEL, rankOf, XP } from './loot.ts';
-import { ACHIEVEMENTS, unlockedAchievements, useQuests, xpOf, type Quest } from './questLog.ts';
+import { LEVEL, LEVEL_TONE, LOOT_COLOR, LOOT_LABEL, rankOf, XP } from './loot.ts';
+import { ACHIEVEMENTS, reorderQuests, sortQuestsByDeadline, unlockedAchievements, useQuests, xpOf, type Quest } from './questLog.ts';
 
 function questsIcs(quests: Quest[]): string {
   const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -43,7 +46,6 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
   const xp = xpOf(quests);
   const { rank, into, need } = rankOf(xp);
   const unlocked = unlockedAchievements(quests);
-  const sorted = [...quests].sort((a, b) => Date.parse(a.deadline ?? '9999') - Date.parse(b.deadline ?? '9999'));
 
   useEffect(() => {
     if (!open) return;
@@ -81,9 +83,10 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
             role="dialog"
             aria-modal="true"
             aria-labelledby="ql-title"
-            initial={reduce ? { opacity: 0 } : { x: '100%' }}
-            animate={reduce ? { opacity: 1 } : { x: 0 }}
-            exit={reduce ? { opacity: 0 } : { x: '100%' }}
+            initial={reduce ? { opacity: 0 } : { x: '100%', rotateY: -14 }}
+            animate={reduce ? { opacity: 1 } : { x: 0, rotateY: 0 }}
+            exit={reduce ? { opacity: 0 } : { x: '100%', rotateY: -14 }}
+            style={{ transformPerspective: 1400, transformOrigin: 'right center' }}
             transition={{ type: 'spring', stiffness: 380, damping: 38 }}
           >
             <header className="ql-head">
@@ -95,8 +98,8 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
 
             <section className="ql-rank" aria-label="Your rank">
               <p className="ql-rank-line">
-                <span className="display">Explorer rank {rank}</span>
-                <span className="mono muted">{xp.toLocaleString('en')} XP</span>
+                <span className="display">Explorer rank <span className="pixel">{rank}</span></span>
+                <span className="pixel muted">{xp.toLocaleString('en')} XP</span>
               </p>
               <div className="xpbar" role="progressbar" aria-valuemin={0} aria-valuemax={need} aria-valuenow={into} aria-label="Progress to the next rank">
                 <motion.span
@@ -115,30 +118,37 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
               <h3 id="ql-quests" className="ql-sub">
                 Accepted quests <span className="mono muted">{quests.length}</span>
               </h3>
-              {sorted.length === 0 ? (
-                <p className="muted small">
-                  Nothing here yet. Press "Accept quest" on any hackathon to track its deadline and earn XP. Your log stays in this browser.
-                </p>
+              {quests.length === 0 ? (
+                <div className="ql-empty">
+                  <Mascot size={72} say="Pick a quest" />
+                  <p className="muted small">
+                    Press Accept quest on any hackathon to track its deadline and earn XP. Your log stays in this browser.
+                  </p>
+                </div>
               ) : (
-                <ul className="ql-list">
+                <Reorder.Group axis="y" values={quests.map((q) => q.id)} onReorder={reorderQuests} className="ql-list">
                   <AnimatePresence initial={false}>
-                    {sorted.map((q) => {
+                    {quests.map((q) => {
                       const d = daysLeft(q.deadline);
                       return (
-                        <motion.li
+                        <Reorder.Item
                           key={q.id}
-                          layout
+                          value={q.id}
                           initial={{ opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
                           exit={{ opacity: 0, height: 0 }}
-                          transition={{ duration: 0.22 }}
+                          transition={{ duration: motionTokens.duration.normal }}
+                          whileDrag={{ scale: motionTokens.scale.pop, boxShadow: '0 16px 32px -12px rgb(0 0 0 / 0.6)' }}
                         >
                           <span className="loot-dot" style={{ background: LOOT_COLOR[q.loot] }} title={LOOT_LABEL[q.loot]} />
                           <button className="ql-title" onClick={() => onOpenId(q.id)}>
                             {q.title}
                           </button>
                           <span className="ql-meta">
-                            <span className="lvl">{LEVEL[q.tier].n}</span>
+                            <span className="iso-inline">
+                              <IsoCube tone={LEVEL_TONE[q.tier]} size={10} tilt={false} />
+                            </span>
+                            <span className="pixel lvl-n">{LEVEL[q.tier].n}</span>
                             {q.deadline ? (
                               <span className={d !== undefined && d <= 3 ? 'urgent' : 'muted'}>
                                 {d !== undefined && d < 0 ? 'Deadline passed' : `Due ${shortDate(q.deadline)}`}
@@ -150,11 +160,19 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
                           <button className="icon-btn ql-remove" onClick={() => onRemove(q.id)} aria-label={`Remove ${q.title} from the quest log`}>
                             <Icon name="close" size={16} />
                           </button>
-                        </motion.li>
+                        </Reorder.Item>
                       );
                     })}
                   </AnimatePresence>
-                </ul>
+                </Reorder.Group>
+              )}
+              {quests.length > 1 && (
+                <p className="muted small ql-hint">
+                  Drag to reorder, or{' '}
+                  <button className="linkish" onClick={sortQuestsByDeadline}>
+                    sort by deadline
+                  </button>
+                </p>
               )}
               {quests.some((q) => q.deadline) && (
                 <button className="btn" onClick={download}>
@@ -172,11 +190,12 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
                 {ACHIEVEMENTS.map((a) => {
                   const on = unlocked.has(a.id);
                   return (
-                    <li key={a.id} className={on ? 'ach on' : 'ach'}>
+                    <motion.li key={a.id} className={on ? 'ach on' : 'ach'} initial={false} animate={on ? { scale: [1, 1.04, 1] } : {}} transition={springs.reward}>
+                      <IsoCube tone={on ? 'gold' : 'slate'} size={14} tilt={false} />
                       <span className="ach-name">{a.name}</span>
                       <span className="ach-desc">{a.detail}</span>
                       <span className="sr-only">{on ? 'Unlocked' : 'Locked'}</span>
-                    </li>
+                    </motion.li>
                   );
                 })}
               </ul>

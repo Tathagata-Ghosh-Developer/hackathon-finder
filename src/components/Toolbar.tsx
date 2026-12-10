@@ -4,6 +4,9 @@ import {
   AUDIENCE_LABEL, DOMAIN_LABEL, KIND_LABEL, MODE_LABEL, SOURCE_LABEL, STATUS_LABEL, TIER_LABEL,
 } from '../lib/labels.ts';
 import { Icon } from './Icon.tsx';
+import { useEffect, useRef } from 'react';
+import { animate, motion, useReducedMotion } from 'motion/react';
+import { motionTokens, springs } from '../lib/motion-tokens.ts';
 
 export type View = 'list' | 'map' | 'months';
 
@@ -57,6 +60,34 @@ function chips(f: Filters, update: (p: Partial<Filters>) => void): Chip[] {
   return out;
 }
 
+/** The result count rolls to its new value instead of jumping. */
+function Tween({ value }: { value: number }) {
+  const ref = useRef<HTMLElement>(null);
+  const last = useRef(value);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (reduce) {
+      el.textContent = value.toLocaleString('en');
+      last.current = value;
+      return;
+    }
+    const c = animate(last.current, value, {
+      duration: motionTokens.duration.slow,
+      ease: motionTokens.easing.out,
+      onUpdate: (n) => (el.textContent = Math.round(n).toLocaleString('en')),
+    });
+    last.current = value;
+    return () => c.stop();
+  }, [value, reduce]);
+  return (
+    <strong ref={ref} data-value={value}>
+      {value.toLocaleString('en')}
+    </strong>
+  );
+}
+
 export function Toolbar({
   count,
   total,
@@ -83,7 +114,7 @@ export function Toolbar({
     <div className="toolbar">
       <div className="toolbar-row">
         <p className="count" aria-live="polite">
-          <strong>{count.toLocaleString('en')}</strong>
+          <Tween value={count} />
           <span className="muted"> of {plural(total, 'hackathon')}</span>
         </p>
 
@@ -94,10 +125,11 @@ export function Toolbar({
 
         <div className="seg" role="group" aria-label="View">
           {VIEWS.map(([v, label, icon]) => (
-            <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>
+            <motion.button key={v} aria-pressed={view === v} onClick={() => setView(v)} whileTap={{ scale: motionTokens.scale.press }}>
+              {view === v && <motion.span layoutId="seg-pill" className="seg-pill" transition={springs.snappy} />}
               <Icon name={icon} />
               <span>{label}</span>
-            </button>
+            </motion.button>
           ))}
         </div>
 

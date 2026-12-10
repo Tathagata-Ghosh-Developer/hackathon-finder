@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon.tsx';
+import { Lockup } from '../brand/Logo.tsx';
 import { rankOf } from '../game/loot.ts';
 import { useQuests, xpOf } from '../game/questLog.ts';
 
@@ -40,7 +41,7 @@ export function Header({
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0c0d0f' : '#f1f2f0');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0d0e12' : '#f3f3f0');
   }, [theme]);
 
   // "/" focuses search, as on most developer sites.
@@ -66,11 +67,7 @@ export function Header({
     <header className="top">
       <div className="top-inner wrap">
         <a className="mark" href="./" aria-label="Hackathon Finder, home">
-          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-            <rect x="1" y="1" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M6 6v10M16 6v10M6 11h10" stroke="var(--accent)" strokeWidth="2.4" />
-          </svg>
-          <span>Hackathon Finder</span>
+          <Lockup size={30} />
         </a>
 
         <form className="search" role="search" onSubmit={(e) => e.preventDefault()}>
@@ -82,7 +79,7 @@ export function Header({
             ref={input}
             id="q"
             type="search"
-            placeholder="Name, city or theme"
+            placeholder="Search hackathons"
             value={text}
             onChange={(e) => setText(e.target.value)}
             autoComplete="off"
@@ -99,11 +96,11 @@ export function Header({
             </button>
           )}
           <button className="rank-chip" onClick={onQuestLog} aria-label={`Quest log: rank ${rank}, ${xp} XP, ${quests.length} quests`}>
-            <span className="rank-n">R{rank}</span>
+            <span className="rank-n pixel">R{rank}</span>
             <span className="rank-bar" aria-hidden="true">
               <span style={{ width: `${(into / need) * 100}%` }} />
             </span>
-            <span className="rank-q">{quests.length}</span>
+            <span className="rank-q pixel">{quests.length}</span>
           </button>
           <button
             className="icon-btn"

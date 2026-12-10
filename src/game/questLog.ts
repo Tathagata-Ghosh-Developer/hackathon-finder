@@ -117,6 +117,16 @@ export function toggleQuest(h: Hackathon): Achievement[] {
   return fresh.map(({ id, name, detail }) => ({ id, name, detail }));
 }
 
+/** Saves the order the visitor dragged the quests into. */
+export function reorderQuests(ids: string[]) {
+  const byId = new Map(read().map((q) => [q.id, q]));
+  write(ids.map((id) => byId.get(id)).filter((q): q is Quest => Boolean(q)));
+}
+
+export function sortQuestsByDeadline() {
+  write([...read()].sort((a, b) => Date.parse(a.deadline ?? '9999') - Date.parse(b.deadline ?? '9999')));
+}
+
 export function unlockedAchievements(quests: Quest[]): Set<string> {
   return new Set(ACHIEVEMENTS.filter((a) => a.test(quests)).map((a) => a.id));
 }

@@ -475,7 +475,7 @@ export function DesignSuite() {
             </motion.button>
           </div>
           {sample && (
-            <motion.article className="row-demo" whileHover={{ y: -2 }} transition={springs.snappy}>
+            <article className="row-demo">
               <IsoCube tone={sample.tier === 'beginner' ? 'mint' : sample.tier === 'intermediate' ? 'cobalt' : sample.tier === 'advanced' ? 'gold' : 'ember'} size={26} tilt={false} />
               <div>
                 <h4>{sample.title}</h4>
@@ -489,7 +489,7 @@ export function DesignSuite() {
                 <button className="btn btn-primary">Register</button>
                 <button className="btn">Accept quest</button>
               </div>
-            </motion.article>
+            </article>
           )}
         </section>
 

@@ -1,8 +1,11 @@
 import { memo } from 'react';
+import { motion } from 'motion/react';
+import { IsoCube } from '../game/IsoCube.tsx';
+import { motionTokens, springs } from '../lib/motion-tokens.ts';
 import type { Hackathon } from '../../shared/types.ts';
-import { countdown, prizeLine, range } from '../lib/format.ts';
+import { countdown, deadlineOf, prizeLine, range, shortDate } from '../lib/format.ts';
 import { AUDIENCE_LABEL, DOMAIN_LABEL, MODE_LABEL, SOURCE_LABEL, STATUS_LABEL } from '../lib/labels.ts';
-import { LEVEL, LOOT_COLOR, LOOT_LABEL, lootOf } from '../game/loot.ts';
+import { LEVEL, LEVEL_TONE, LOOT_COLOR, LOOT_LABEL, lootOf } from '../game/loot.ts';
 import { Icon } from './Icon.tsx';
 import { Logo } from './Logo.tsx';
 
@@ -20,7 +23,7 @@ export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
   const audience = h.audience.includes('open') ? 'Open to all' : h.audience.map((a) => AUDIENCE_LABEL[a]).join(', ');
 
   return (
-    <article className="row">
+    <motion.article className="row" layout="position" transition={springs.gentle}>
       <Logo h={h} />
       <div className="row-main">
         <h3 className="row-title">
@@ -44,7 +47,11 @@ export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
             <dt className="sr-only">Status</dt>
             <dd>
               <span className={`status status-${h.status}`}>{STATUS_LABEL[h.status]}</span>
-              {cd && <span className={cd.urgent ? 'urgent' : 'muted'}>{cd.text}</span>}
+              {cd && (
+                <span className={cd.urgent ? 'urgent' : 'muted'}>
+                  {cd.text}, {shortDate(deadlineOf(h))}
+                </span>
+              )}
             </dd>
           </div>
           <div>
@@ -60,21 +67,24 @@ export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
               {h.mode === 'hybrid' && <span className="muted"> · hybrid</span>}
             </dd>
           </div>
-          {prize && (
-            <div>
-              <dt className="sr-only">Prize</dt>
-              <dd className="mono">
-                <span className="loot-dot" style={{ background: LOOT_COLOR[loot] }} title={LOOT_LABEL[loot]} />
-                {prize}
-              </dd>
-            </div>
-          )}
+          <div>
+            <dt className="sr-only">Prize</dt>
+            <dd className="mono">
+              <span className="loot-dot" style={{ background: LOOT_COLOR[loot] }} title={LOOT_LABEL[loot]} />
+              {prize ?? <span className="muted">Prize not stated</span>}
+            </dd>
+          </div>
         </dl>
 
         <ul className="row-tags" aria-label="Labels">
           <li className="tier">
-            <span className="lvl">{LEVEL[h.tier].n}</span> {LEVEL[h.tier].name}
+            <span className="iso-inline">
+              <IsoCube tone={LEVEL_TONE[h.tier]} size={11} tilt={false} />
+            </span>
+            <span className="pixel lvl-n">{LEVEL[h.tier].n}</span> {LEVEL[h.tier].name}
           </li>
+          {h.sources.includes('mlh') && <li className="flag flag-good">MLH member event</li>}
+          {h.fee === 'paid' && <li className="flag flag-warn">Entry fee</li>}
           <li>{audience}</li>
           {h.domains.slice(0, 3).map((d) => (
             <li key={d}>{DOMAIN_LABEL[d]}</li>
@@ -88,10 +98,16 @@ export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
           <Icon name="external" size={15} />
           <span className="sr-only">for {h.title} (opens a new tab)</span>
         </a>
-        <button className={`btn btn-quiet accept${accepted ? ' is-on' : ''}`} aria-pressed={accepted} onClick={() => onAccept(h)}>
+        <motion.button
+          className={`btn accept${accepted ? ' is-on' : ''}`}
+          aria-pressed={accepted}
+          onClick={() => onAccept(h)}
+          whileTap={{ scale: motionTokens.scale.press }}
+          transition={springs.snappy}
+        >
           {accepted ? 'In quest log' : 'Accept quest'}
-        </button>
+        </motion.button>
       </div>
-    </article>
+    </motion.article>
   );
 });

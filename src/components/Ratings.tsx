@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { motionTokens } from '../lib/motion-tokens.ts';
 import { fetchFeedback, loadTurnstile, submitRating, TURNSTILE_SITE_KEY, useSummary, type Feedback } from '../game/ratings.ts';
 import { shortDate } from '../lib/format.ts';
 
@@ -122,6 +124,22 @@ export function Ratings({ id }: { id: string }) {
             <Stars value={summary.stars} /> <strong className="mono">{summary.stars.toFixed(1)}</strong>
             <span className="muted"> from {summary.n} {summary.n === 1 ? 'rating' : 'ratings'}</span>
           </p>
+          {summary.n > 5 && (
+            <div className="dist" aria-label="Ratings by stars">
+              {([5, 4, 3, 2, 1] as const).map((k) => {
+                const c = summary[`s${k}`];
+                return (
+                  <div key={k} className="dist-row">
+                    <span>{k} star</span>
+                    <span className="dist-bar">
+                      <motion.span initial={{ width: 0 }} animate={{ width: `${(c / summary.n) * 100}%` }} transition={{ duration: motionTokens.duration.slow, ease: motionTokens.easing.out }} />
+                    </span>
+                    <span className="num">{c}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <p className="small">
             Learning score <strong className="mono">{summary.learn.toFixed(1)}</strong>/5
             <span className="muted"> · {summary.took_part} took part</span>

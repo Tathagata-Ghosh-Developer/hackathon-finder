@@ -19,7 +19,7 @@ export const LOOT_RANGE: Record<Loot, string> = {
 
 /** sRGB hex; also used as 3D material colours. */
 export const LOOT_COLOR: Record<Loot, string> = {
-  gold: '#e3b55c',
+  gold: '#e8b04b',
   silver: '#c5cbd4',
   bronze: '#c4875a',
   none: '#6e7179',
@@ -39,6 +39,14 @@ export const LEVEL: Record<Tier, { n: string; name: string }> = {
   intermediate: { n: 'Lv 2', name: 'Intermediate' },
   advanced: { n: 'Lv 3', name: 'Advanced' },
   specialised: { n: 'Lv S', name: 'Specialist' },
+};
+
+/** The isometric cube colour for each level (see design.html). */
+export const LEVEL_TONE: Record<Tier, 'mint' | 'cobalt' | 'gold' | 'ember'> = {
+  beginner: 'mint',
+  intermediate: 'cobalt',
+  advanced: 'gold',
+  specialised: 'ember',
 };
 
 /** Experience points for accepting a quest, by level. */

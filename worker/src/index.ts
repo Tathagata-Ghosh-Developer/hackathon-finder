@@ -97,7 +97,8 @@ export default {
       `SELECT hackathon_id AS id, COUNT(*) AS n, COUNT(DISTINCT net) AS nets, ROUND(AVG(stars), 2) AS stars, ROUND(AVG(learn), 2) AS learn,
                 COUNT(DISTINCT CASE WHEN verdict = 'legit' THEN net END) AS legit,
                 COUNT(DISTINCT CASE WHEN verdict = 'suspicious' THEN net END) AS suspicious,
-                SUM(took_part) AS took_part
+                SUM(took_part) AS took_part,
+                SUM(stars = 1) AS s1, SUM(stars = 2) AS s2, SUM(stars = 3) AS s3, SUM(stars = 4) AS s4, SUM(stars = 5) AS s5
          FROM ratings GROUP BY hackathon_id`,
       ).all();
       const out: Record<string, unknown> = {};

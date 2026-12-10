@@ -870,3 +870,11 @@ p {
 .panel > .wordmark {
   font-size: clamp(28px, 8.5vw, 44px) !important;
 }
+
+.row-demo {
+  transition: background-color 140ms var(--ease);
+}
+
+.row-demo:hover {
+  background: var(--ink-2);
+}

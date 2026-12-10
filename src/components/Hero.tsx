@@ -3,6 +3,8 @@ import { animate, useReducedMotion } from 'motion/react';
 import type { Hackathon, Meta } from '../../shared/types.ts';
 import { LEVEL, LOOT_COLOR, LOOT_LABEL, LOOT_RANGE, lootOf, type Loot } from '../game/loot.ts';
 import { ago, countdown, money, plural, prizeLine } from '../lib/format.ts';
+import { Bit, Gob } from '../game/Voxel.tsx';
+import { Icon } from './Icon.tsx';
 
 const World = lazy(() => import('../three/World.tsx'));
 
@@ -52,6 +54,18 @@ export function Hero({ items, meta, focus, onOpen, onBrowse, onQuestLog, questCo
   const stage = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
   const [gl] = useState(webglAvailable);
+  // The list is the product: the globe loads only once the page is idle, and never on a data-saver connection.
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+  const [ready, setReady] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [lost, setLost] = useState(false);
+  useEffect(() => {
+    if (!gl || saveData) return;
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    const go = () => setReady(true);
+    if (w.requestIdleCallback) w.requestIdleCallback(go, { timeout: 2500 });
+    else window.setTimeout(go, 1200);
+  }, [gl, saveData]);
   const [compact, setCompact] = useState(() => matchMedia('(max-width: 900px), (pointer: coarse)').matches);
   const [tip, setTip] = useState<{ h: Hackathon; x: number; y: number } | null>(null);
 
@@ -85,7 +99,7 @@ export function Hero({ items, meta, focus, onOpen, onBrowse, onQuestLog, questCo
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-copy">
         <h1 id="hero-title" className="display">
-          Hackathons you can still enter, <em>worldwide</em>
+          Every hackathon you can still enter, <em>played like a quest</em>
         </h1>
         <p className="lede">
           {plural(items.length, 'open quest')} from {plural(platforms, 'platform')}, each with its level, its loot and its deadline.
@@ -126,19 +140,25 @@ export function Hero({ items, meta, focus, onOpen, onBrowse, onQuestLog, questCo
           <button className="btn btn-lg" onClick={onQuestLog}>
             Open my quest log{questCount ? ` (${questCount})` : ''}
           </button>
+          <span className="hero-bit">
+            <Bit size={56} cool={questCount > 0} say={questCount > 0 ? `${questCount} quest${questCount > 1 ? 's' : ''} locked in` : 'Pick a quest, no cap'} />
+          </span>
         </div>
 
         <section className="board-top" aria-labelledby="lb-title">
-          <h2 id="lb-title" className="eyebrowless">Biggest prize pools</h2>
+          <div className="lb-head">
+            <h2 id="lb-title">Biggest prize pools</h2>
+            <Gob size={40} />
+          </div>
           <ol className="leaderboard">
             {stats.top.map((h, i) => (
               <li key={h.id}>
-                <span className="lb-rank mono">{i + 1}</span>
+                <span className="lb-rank pixel">{i + 1}</span>
                 <button className="lb-name" onClick={() => onOpen(h)}>
                   {h.title}
                 </button>
                 <span className="lb-prize mono">{prizeLine(h)}</span>
-                <span className="lb-lvl">{LEVEL[h.tier].n}</span>
+                <span className="lb-lvl pixel">{LEVEL[h.tier].n}</span>
               </li>
             ))}
           </ol>
@@ -146,12 +166,13 @@ export function Hero({ items, meta, focus, onOpen, onBrowse, onQuestLog, questCo
       </div>
 
       <div className="hero-stage" ref={stage}>
-        {gl ? (
+        {gl && ready && !lost ? (
           <Suspense fallback={<div className="stage-wait" aria-hidden="true" />}>
             <World
               items={items}
               focus={focus}
-              active={visible}
+              active={visible && !paused}
+              onContextLost={() => setLost(true)}
               reducedMotion={reduce}
               compact={compact}
               onHover={(h, x, y) => setTip(h ? { h, x, y } : null)}
@@ -159,7 +180,17 @@ export function Hero({ items, meta, focus, onOpen, onBrowse, onQuestLog, questCo
             />
           </Suspense>
         ) : (
-          <div className="stage-wait" />
+          <div className="stage-wait stage-still" aria-hidden="true">
+            {!gl || saveData || lost ? <img src={`${import.meta.env.BASE_URL}globe/still.webp`} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} /> : null}
+          </div>
+        )}
+        {gl && ready && !lost && !reduce && (
+          <div className="stage-ctrl">
+            <button className="btn" onClick={() => setPaused((p) => !p)} aria-pressed={paused}>
+              <Icon name={paused ? 'play' : 'pause'} size={14} />
+              {paused ? 'Play globe' : 'Pause globe'}
+            </button>
+          </div>
         )}
         <ul className="legend" aria-label="Globe legend">
           {(['gold', 'silver', 'bronze', 'none'] as Loot[]).map((l) => (
