@@ -188,7 +188,7 @@ export function Ratings({ id }: { id: string }) {
             {state.phase === 'sending' ? 'Sending' : 'Submit rating'}
           </button>
           <p className="muted small">
-            Anonymous: no account, and your IP address is never stored. One rating per person per hackathon; sending again replaces yours.
+            Anonymous: no account, and your IP address is never stored. One rating per browser per hackathon; sending again replaces yours.
           </p>
         </form>
       )}

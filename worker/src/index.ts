@@ -1,7 +1,8 @@
 // Ratings API for Hackathon Finder: anonymous star ratings, a "how much I learned" score,
 // a legit / suspicious verdict and an optional comment per hackathon.
-// Anonymous means no account: every write must pass a Cloudflare Turnstile check, and a visitor is
-// identified only by an HMAC of their IP address, so they can rate each hackathon once.
+// Anonymous means no account: every write must pass a Cloudflare Turnstile check. A visitor is identified
+// by an HMAC of a random ID their browser keeps, so students behind one campus or carrier IP count
+// separately; an HMAC of the IP only caps how many ratings one network sends per hackathon per day.
 
 export interface Env {
   DB: D1Database;
@@ -18,10 +19,13 @@ interface RateBody {
   tookPart?: unknown;
   comment?: unknown;
   token?: unknown;
+  client?: unknown;
 }
 
 const ID_RE = /^[a-z0-9]+:[a-z0-9-]{1,80}$/;
 const MAX_COMMENT = 500;
+const CLIENT_RE = /^[a-f0-9-]{32,40}$/;
+const PER_NETWORK_PER_DAY = 25;
 
 function cors(origin: string | null, env: Env): Record<string, string> {
   const allowed = env.ALLOWED_ORIGINS.split(',').map((s) => s.trim());
@@ -117,20 +121,30 @@ export default {
       const comment = cleanComment(body.comment);
       if (!ID_RE.test(id) || stars === null || learn === null) return json({ error: 'id, stars (1-5) and learn (1-5) are required' }, 400, h);
       if (typeof body.token !== 'string' || !body.token) return json({ error: 'missing human check' }, 400, h);
+      if (typeof body.client !== 'string' || !CLIENT_RE.test(body.client)) return json({ error: 'missing browser id' }, 400, h);
 
       const ip = req.headers.get('cf-connecting-ip') ?? '';
       if (!(await turnstileOk(body.token, ip, env.TURNSTILE_SECRET))) return json({ error: 'human check failed, try again' }, 403, h);
 
-      const voter = await hmac(env.VOTER_SALT, ip);
+      const voter = await hmac(env.VOTER_SALT, `client:${body.client}`);
+      const net = await hmac(env.VOTER_SALT, `net:${ip}`);
+      const recent = await env.DB.prepare(
+        `SELECT COUNT(*) AS n FROM ratings
+         WHERE hackathon_id = ?1 AND net = ?2 AND voter != ?3 AND created_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-1 day')`,
+      )
+        .bind(id, net, voter)
+        .first<{ n: number }>();
+      if ((recent?.n ?? 0) >= PER_NETWORK_PER_DAY) return json({ error: 'too many ratings from this network today, try tomorrow' }, 429, h);
+
       const hidden = comment && needsReview(comment) ? 1 : 0;
       await env.DB.prepare(
-        `INSERT INTO ratings (hackathon_id, voter, stars, learn, verdict, took_part, comment, hidden)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+        `INSERT INTO ratings (hackathon_id, voter, net, stars, learn, verdict, took_part, comment, hidden)
+         VALUES (?1, ?2, ?9, ?3, ?4, ?5, ?6, ?7, ?8)
          ON CONFLICT (hackathon_id, voter) DO UPDATE SET
-           stars = excluded.stars, learn = excluded.learn, verdict = excluded.verdict, took_part = excluded.took_part,
+           net = excluded.net, stars = excluded.stars, learn = excluded.learn, verdict = excluded.verdict, took_part = excluded.took_part,
            comment = excluded.comment, hidden = excluded.hidden, created_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`,
       )
-        .bind(id, voter, stars, learn, verdict, body.tookPart === true ? 1 : 0, comment, hidden)
+        .bind(id, voter, stars, learn, verdict, body.tookPart === true ? 1 : 0, comment, hidden, net)
         .run();
       return json({ ok: true, held: hidden === 1 }, 200, h);
     }

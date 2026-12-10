@@ -59,6 +59,17 @@ export async function fetchFeedback(id: string): Promise<Feedback[]> {
   return r.json();
 }
 
+/** A random ID kept in this browser so people on a shared network rate separately. Never sent anywhere else. */
+function clientId(): string {
+  const KEY = 'hf.client.v1';
+  let id = localStorage.getItem(KEY);
+  if (!id || !/^[a-f0-9-]{32,40}$/.test(id)) {
+    id = crypto.randomUUID();
+    localStorage.setItem(KEY, id);
+  }
+  return id;
+}
+
 export async function submitRating(body: {
   id: string;
   stars: number;
@@ -71,7 +82,7 @@ export async function submitRating(body: {
   const r = await fetch(`${RATINGS_API}/rate`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, client: clientId() }),
   });
   const out = (await r.json().catch(() => ({}))) as { ok?: boolean; held?: boolean; error?: string };
   if (r.ok && out.ok) {

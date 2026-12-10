@@ -1,9 +1,12 @@
--- One row per visitor per hackathon. The visitor is an HMAC of their IP address and a secret salt,
--- so a person can rate once (and change their rating) without the database ever holding an IP address.
+-- One row per browser per hackathon. `voter` is an HMAC of a random ID the browser generates, so people
+-- sharing campus Wi-Fi or a mobile carrier's address still count separately. `net` is an HMAC of the IP
+-- address, used only to cap how many ratings one network can send for one hackathon in a day.
+-- Neither value can be turned back into an IP address or a browser ID without the secret salt.
 CREATE TABLE IF NOT EXISTS ratings (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   hackathon_id TEXT NOT NULL,
   voter TEXT NOT NULL,
+  net TEXT NOT NULL DEFAULT '',
   stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
   learn INTEGER NOT NULL CHECK (learn BETWEEN 1 AND 5),
   verdict TEXT CHECK (verdict IN ('legit', 'suspicious')),
@@ -14,3 +17,4 @@ CREATE TABLE IF NOT EXISTS ratings (
   UNIQUE (hackathon_id, voter)
 );
 CREATE INDEX IF NOT EXISTS ratings_by_hackathon ON ratings (hackathon_id, hidden);
+CREATE INDEX IF NOT EXISTS ratings_by_network ON ratings (hackathon_id, net, created_at);
