@@ -127,7 +127,7 @@ export function Ratings({ id }: { id: string }) {
             <span className="muted"> · {summary.took_part} took part</span>
           </p>
           <p className="small">
-            <span className="ok">{summary.legit} say legit</span>
+            <span className="ok">{summary.legit} {summary.legit === 1 ? 'network says' : 'networks say'} legit</span>
             {summary.suspicious > 0 && <span className="warn"> · {summary.suspicious} report it as suspicious</span>}
           </p>
         </div>

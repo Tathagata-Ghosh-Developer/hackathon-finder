@@ -68,6 +68,18 @@ function cleanComment(raw: unknown): string | null {
   return text.length >= 3 ? text : null;
 }
 
+/** The network a request comes from: an IPv4 /24 or an IPv6 /64, so rotating addresses inside one block do not escape the cap. */
+function networkOf(ip: string): string {
+  if (ip.includes(':')) {
+    const parts = ip.split(':');
+    const full = ip.includes('::')
+      ? [...parts.slice(0, parts.indexOf('')), ...Array(8 - parts.filter(Boolean).length).fill('0'), ...parts.slice(parts.lastIndexOf('') + 1)]
+      : parts;
+    return `v6:${full.slice(0, 4).join(':').toLowerCase()}`;
+  }
+  return `v4:${ip.split('.').slice(0, 3).join('.')}`;
+}
+
 const int15 = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
 
 export default {
@@ -81,8 +93,11 @@ export default {
     // Aggregates for every rated hackathon; the site reads this once per visit, the pipeline once a night.
     if (req.method === 'GET' && url.pathname === '/summary') {
       const { results } = await env.DB.prepare(
-        `SELECT hackathon_id AS id, COUNT(*) AS n, ROUND(AVG(stars), 2) AS stars, ROUND(AVG(learn), 2) AS learn,
-                SUM(verdict = 'legit') AS legit, SUM(verdict = 'suspicious') AS suspicious, SUM(took_part) AS took_part
+        // Verdicts count distinct networks, not rows: one network can never add more than one legit or suspicious vote.
+      `SELECT hackathon_id AS id, COUNT(*) AS n, COUNT(DISTINCT net) AS nets, ROUND(AVG(stars), 2) AS stars, ROUND(AVG(learn), 2) AS learn,
+                COUNT(DISTINCT CASE WHEN verdict = 'legit' THEN net END) AS legit,
+                COUNT(DISTINCT CASE WHEN verdict = 'suspicious' THEN net END) AS suspicious,
+                SUM(took_part) AS took_part
          FROM ratings GROUP BY hackathon_id`,
       ).all();
       const out: Record<string, unknown> = {};
@@ -127,25 +142,24 @@ export default {
       if (!(await turnstileOk(body.token, ip, env.TURNSTILE_SECRET))) return json({ error: 'human check failed, try again' }, 403, h);
 
       const voter = await hmac(env.VOTER_SALT, `client:${body.client}`);
-      const net = await hmac(env.VOTER_SALT, `net:${ip}`);
-      const recent = await env.DB.prepare(
-        `SELECT COUNT(*) AS n FROM ratings
-         WHERE hackathon_id = ?1 AND net = ?2 AND voter != ?3 AND created_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-1 day')`,
-      )
-        .bind(id, net, voter)
-        .first<{ n: number }>();
-      if ((recent?.n ?? 0) >= PER_NETWORK_PER_DAY) return json({ error: 'too many ratings from this network today, try tomorrow' }, 429, h);
-
+      const net = await hmac(env.VOTER_SALT, `net:${networkOf(ip)}`);
       const hidden = comment && needsReview(comment) ? 1 : 0;
-      await env.DB.prepare(
+
+      // The cap check and the write are one statement, so parallel requests cannot slip past the cap.
+      // A browser that already rated may always update its own row.
+      const result = await env.DB.prepare(
         `INSERT INTO ratings (hackathon_id, voter, net, stars, learn, verdict, took_part, comment, hidden)
-         VALUES (?1, ?2, ?9, ?3, ?4, ?5, ?6, ?7, ?8)
+         SELECT ?1, ?2, ?9, ?3, ?4, ?5, ?6, ?7, ?8
+         WHERE EXISTS (SELECT 1 FROM ratings WHERE hackathon_id = ?1 AND voter = ?2)
+            OR (SELECT COUNT(*) FROM ratings
+                WHERE hackathon_id = ?1 AND net = ?9 AND created_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-1 day')) < ?10
          ON CONFLICT (hackathon_id, voter) DO UPDATE SET
            net = excluded.net, stars = excluded.stars, learn = excluded.learn, verdict = excluded.verdict, took_part = excluded.took_part,
            comment = excluded.comment, hidden = excluded.hidden, created_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`,
       )
-        .bind(id, voter, stars, learn, verdict, body.tookPart === true ? 1 : 0, comment, hidden, net)
+        .bind(id, voter, stars, learn, verdict, body.tookPart === true ? 1 : 0, comment, hidden, net, PER_NETWORK_PER_DAY)
         .run();
+      if (result.meta.changes === 0) return json({ error: 'too many ratings from this network today, try tomorrow' }, 429, h);
       return json({ ok: true, held: hidden === 1 }, 200, h);
     }
 

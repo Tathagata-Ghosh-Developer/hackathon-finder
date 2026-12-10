@@ -7,6 +7,8 @@ export const ratingsEnabled = Boolean(RATINGS_API && TURNSTILE_SITE_KEY);
 
 export interface Summary {
   n: number;
+  /** Distinct networks that rated; legit and suspicious also count networks, not rows. */
+  nets: number;
   stars: number;
   learn: number;
   legit: number;

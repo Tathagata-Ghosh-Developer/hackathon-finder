@@ -118,7 +118,7 @@ for (const h of items) {
 }
 saveGeoCache();
 
-// Visitor verdicts from the ratings API (worker/): three or more reports move a listing's trust level.
+// Visitor verdicts from the ratings API (worker/): reports from three or more distinct networks move a listing's trust level.
 const ratingsApi = process.env.RATINGS_API?.replace(/\/$/, '');
 if (ratingsApi) {
   try {
