@@ -57,9 +57,9 @@ async function turnstileOk(token: string, ip: string, secret: string): Promise<b
   return out.success === true;
 }
 
-/** Comments with links or contact details are stored hidden: they are the usual vehicle for spam. */
+/** Ratings are unmoderated, so comments with links or contact details are refused outright: they carry spam and scams. */
 function needsReview(comment: string): boolean {
-  return /https?:\/\/|www\.|\.(com|in|io|xyz|ru)\b|@[a-z0-9-]+\.|\b\d{10}\b|telegram|whatsapp/i.test(comment);
+  return /https?:\/\/|www\.|\b[a-z0-9-]+\.(com|in|io|me|gg|ly|co|net|org|app|dev|link|xyz|ru|ai|tech|site|online)\b|[a-z0-9._%+-]+@[a-z0-9-]+\.|(\+?\d[\s-]?){10,}|telegram|whatsapp|discord\.gg|t\.me|wa\.me/i.test(comment);
 }
 
 function cleanComment(raw: unknown): string | null {
@@ -138,13 +138,14 @@ export default {
       if (!ID_RE.test(id) || stars === null || learn === null) return json({ error: 'id, stars (1-5) and learn (1-5) are required' }, 400, h);
       if (typeof body.token !== 'string' || !body.token) return json({ error: 'missing human check' }, 400, h);
       if (typeof body.client !== 'string' || !CLIENT_RE.test(body.client)) return json({ error: 'missing browser id' }, 400, h);
+      if (comment && needsReview(comment)) return json({ error: 'comments cannot contain links, phone numbers, emails or chat handles' }, 422, h);
 
       const ip = req.headers.get('cf-connecting-ip') ?? '';
       if (!(await turnstileOk(body.token, ip, env.TURNSTILE_SECRET))) return json({ error: 'human check failed, try again' }, 403, h);
 
       const voter = await hmac(env.VOTER_SALT, `client:${body.client}`);
       const net = await hmac(env.VOTER_SALT, `net:${networkOf(ip)}`);
-      const hidden = comment && needsReview(comment) ? 1 : 0;
+      const hidden = 0;
 
       // The cap check and the write are one statement, so parallel requests cannot slip past the cap.
       // A browser that already rated may always update its own row.
@@ -161,7 +162,7 @@ export default {
         .bind(id, voter, stars, learn, verdict, body.tookPart === true ? 1 : 0, comment, hidden, net, PER_NETWORK_PER_DAY)
         .run();
       if (result.meta.changes === 0) return json({ error: 'too many ratings from this network today, try tomorrow' }, 429, h);
-      return json({ ok: true, held: hidden === 1 }, 200, h);
+      return json({ ok: true }, 200, h);
     }
 
     return json({ error: 'not found' }, 404, h);

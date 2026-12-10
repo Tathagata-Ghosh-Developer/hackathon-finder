@@ -85,18 +85,18 @@ export async function submitRating(body: {
   tookPart: boolean;
   comment: string;
   token: string;
-}): Promise<{ ok: boolean; held?: boolean; error?: string }> {
+}): Promise<{ ok: boolean; error?: string }> {
   const r = await fetch(`${RATINGS_API}/rate`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ ...body, client: clientId() }),
   });
-  const out = (await r.json().catch(() => ({}))) as { ok?: boolean; held?: boolean; error?: string };
+  const out = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
   if (r.ok && out.ok) {
     requested = false; // refresh aggregates on next read
     load();
   }
-  return { ok: Boolean(r.ok && out.ok), held: out.held, error: out.error ?? (r.ok ? undefined : `HTTP ${r.status}`) };
+  return { ok: Boolean(r.ok && out.ok), error: out.error ?? (r.ok ? undefined : `HTTP ${r.status}`) };
 }
 
 // ---- Turnstile ----

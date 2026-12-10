@@ -105,9 +105,9 @@ export function Ratings({ id }: { id: string }) {
       return;
     }
     setState({ phase: 'sending' });
-    const r = await submitRating({ id, stars, learn, verdict, tookPart, comment, token }).catch((err: Error) => ({ ok: false, error: err.message, held: false }));
+    const r = await submitRating({ id, stars, learn, verdict, tookPart, comment, token }).catch((err: Error) => ({ ok: false, error: err.message }));
     if (r.ok) {
-      setState({ phase: 'done', message: r.held ? 'Thanks. Your rating counts now; your comment shows once it has been reviewed, because it contains a link or contact details.' : 'Thanks. Your rating is in.' });
+      setState({ phase: 'done', message: 'Thanks. Your rating is in.' });
     } else {
       setState({ phase: 'error', message: `Your rating was not saved: ${r.error ?? 'unknown error'}.` });
       if (widget.current) window.turnstile?.reset(widget.current);
@@ -193,7 +193,7 @@ export function Ratings({ id }: { id: string }) {
             <span>I took part in this or an earlier edition</span>
           </label>
           <label className="field">
-            <span>Feedback for other participants (optional, shown publicly, no name attached)</span>
+            <span>Feedback for other participants (optional, published as written, no name attached, no links)</span>
             <textarea value={comment} maxLength={500} rows={3} onChange={(e) => setComment(e.target.value)} />
           </label>
           <div ref={box} className="turnstile" />
