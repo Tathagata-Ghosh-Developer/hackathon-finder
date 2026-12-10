@@ -2,6 +2,7 @@
 // Usage: node scripts/collect.ts [sourceId ...]
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { SOURCE_IDS, type CollectedItem, type Hackathon, type Meta, type SourceHealth, type SourceId } from '../shared/types.ts';
+import { enrich, type EnrichReport } from './lib/ai.ts';
 import { loadFx } from './lib/fx.ts';
 import { continentOf, countryName, geocode, geoStats, saveGeoCache } from './lib/geo.ts';
 import { dedupe, normalize, statusOf, type Dropped } from './lib/normalize.ts';
@@ -88,6 +89,23 @@ for (const h of items) {
   if (prev) h.firstSeen = prev.firstSeen;
 }
 
+// AI notes from OpenRouter's free models: reused for unchanged listings, fetched for new ones within the daily budget.
+const ai: EnrichReport = await enrich(items, prevById);
+for (const h of items) {
+  if (!h.ai) continue;
+  // The model reads the whole listing, so its labels replace the keyword rules when it gives them.
+  if (h.ai.audience.length) h.audience = h.ai.audience;
+  if (h.ai.tier) h.tier = h.ai.tier;
+  if (h.ai.domains.length) h.domains = h.ai.domains;
+  if (!h.trust.checks.includes('ai-labelled')) h.trust.checks.push('ai-labelled');
+  if (h.ai.flags.some((f) => f === 'pay-to-enter' || f === 'guaranteed-job-claim')) {
+    h.trust.level = 'listed';
+    h.trust.score = Math.max(0, h.trust.score - 25);
+    if (!h.trust.checks.includes('ai-flagged')) h.trust.checks.push('ai-flagged');
+  }
+}
+console.log(`ai: ${JSON.stringify(ai)}`);
+
 // Geocode in-person and hybrid events.
 for (const h of items) {
   if (h.mode === 'online' || !h.location) continue;
@@ -153,6 +171,7 @@ const meta: Meta = {
   total: items.length,
   sources: health.sort((a, b) => a.source.localeCompare(b.source)),
   fx: { base: 'USD', date: fx.date, rates: Object.fromEntries(['INR', 'EUR', 'GBP'].map((c) => [c, fx.rates[c]])) },
+  ai,
 };
 
 mkdirSync(OUT_DIR, { recursive: true });

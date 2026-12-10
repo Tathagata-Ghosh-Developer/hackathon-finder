@@ -12,7 +12,8 @@
     "source": "node scripts/run-source.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.scripts.json",
     "globe": "node scripts/build-globe.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:ai": "node scripts/ai-selftest.ts"
   },
   "engines": {
     "node": ">=22.18"

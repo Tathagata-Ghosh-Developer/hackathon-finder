@@ -107,6 +107,21 @@ export interface CollectedItem {
   organizerVerified?: boolean;
 }
 
+/** Notes an AI model wrote from the listing text (scripts/lib/ai.ts). Shown with a label saying so. */
+export interface AiNotes {
+  summary: string;
+  audience: Audience[];
+  tier?: Tier;
+  domains: Domain[];
+  tips: string[];
+  flags: string[];
+  /** OpenRouter model that wrote these notes. */
+  model: string;
+  /** Hash of the listing fields the model saw; a change triggers a fresh request. */
+  hash: string;
+  at: string;
+}
+
 /** The record the site reads from public/data/hackathons.json. */
 export interface Hackathon {
   id: string;
@@ -163,6 +178,7 @@ export interface Hackathon {
   };
   firstSeen: string;
   updatedAt: string;
+  ai?: AiNotes;
 }
 
 export interface SourceHealth {
@@ -180,4 +196,5 @@ export interface Meta {
   total: number;
   sources: SourceHealth[];
   fx: { base: 'USD'; date: string; rates: Record<string, number> };
+  ai?: { enabled: boolean; reused: number; fresh: number; pending: number; requests: number; models: string[]; error?: string };
 }

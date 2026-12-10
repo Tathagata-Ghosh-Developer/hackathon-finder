@@ -41,9 +41,14 @@ Optional: set `KAGGLE_USERNAME` and `KAGGLE_KEY` (repository secrets in GitHub) 
 
 Create `scripts/sources/<id>.ts` that exports `collect(): Promise<CollectedItem[]>`, add the id to `SOURCE_IDS` in `shared/types.ts` and a label in `src/lib/labels.ts`. The rules are in `scripts/sources/README.md`.
 
+## AI layer
+
+Each night `scripts/lib/ai.ts` sends new or changed listings, eight at a time, to OpenRouter's free models. It picks the free text models available that night, preferring ones with strict JSON output, and falls back to the next model on errors or rate limits. The model writes a short summary, two or three preparation tips grounded in the listing, warning flags (for example pay-to-enter), and its own reading of audience, level and domains, which replaces the keyword rules. Every value is checked against the allowed lists; anything else is dropped. Notes are cached on each listing by a hash of its text, so unchanged listings cost nothing. A run stays under 45 requests (`AI_MAX_REQUESTS`) to fit the free daily limit.
+
+Set the `OPENROUTER_API_KEY` repository secret to switch it on; without it the site uses the rules alone. `npm run test:ai` checks the logic offline against a fake API.
+
 ## Roadmap
 
-- Summaries, eligibility parsing and tips from past editions generated with free models through OpenRouter.
 - Email or calendar alerts for saved searches.
 
 ## Data and credits

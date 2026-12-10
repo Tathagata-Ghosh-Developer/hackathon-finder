@@ -41,6 +41,7 @@ export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
             </span>
           )}
         </p>
+        {h.ai?.summary && <p className="row-summary">{h.ai.summary}</p>}
 
         <dl className="row-facts">
           <div>

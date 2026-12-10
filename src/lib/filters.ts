@@ -92,7 +92,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g
 
 export function searchText(h: Hackathon): string {
   return norm(
-    [h.title, h.organizer, h.location?.text, h.location?.country, h.location?.city, ...h.tags, ...h.domains, h.source]
+    [h.title, h.organizer, h.ai?.summary, h.location?.text, h.location?.country, h.location?.city, ...h.tags, ...h.domains, h.source]
       .filter(Boolean)
       .join(' '),
   );

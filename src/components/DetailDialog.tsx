@@ -5,7 +5,7 @@ import { countdown, deadlineOf, longDate, money, shortDate } from '../lib/format
 import { motion } from 'motion/react';
 import { Countdown } from '../game/Countdown.tsx';
 import { IsoCube } from '../game/IsoCube.tsx';
-import { Clutch, Gob } from '../game/Voxel.tsx';
+import { Bit, Clutch, Gob } from '../game/Voxel.tsx';
 import { motionTokens, springs } from '../lib/motion-tokens.ts';
 import {
   AUDIENCE_LABEL, DOMAIN_LABEL, KIND_LABEL, MODE_LABEL, SOURCE_LABEL, STATUS_LABEL, TIER_HINT, TRUST_CHECK_LABEL,
@@ -15,6 +15,14 @@ import { Ratings } from './Ratings.tsx';
 import { ratingsEnabled } from '../game/ratings.ts';
 import { LEVEL, LEVEL_TONE, LOOT_COLOR, LOOT_LABEL, LOOT_RANGE, lootOf } from '../game/loot.ts';
 import { Logo } from './Logo.tsx';
+
+const AI_FLAG: Record<string, string> = {
+  'pay-to-enter': 'Asks for payment to take part',
+  'guaranteed-job-claim': 'Promises a guaranteed job or placement',
+  'no-organiser': 'No organiser named',
+  'contact-off-platform': 'Asks you to register off the platform',
+  'unclear-prize': 'Prize is unclear',
+};
 
 export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlobe }: {
   item: Hackathon;
@@ -126,6 +134,36 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
             {copied ? 'Link copied' : 'Share link'}
           </button>
         </div>
+
+        {h.ai && (
+          <section className="detail-sec ai-notes" aria-labelledby="ai-title">
+            <div className="ai-head">
+              <Bit size={40} />
+              <h3 id="ai-title">Summary and prep tips</h3>
+            </div>
+            <p>{h.ai.summary}</p>
+            {h.ai.tips.length > 0 && (
+              <ol className="ai-tips">
+                {h.ai.tips.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ol>
+            )}
+            {h.ai.flags.length > 0 && (
+              <div className="flags">
+                {h.ai.flags.map((f) => (
+                  <span key={f} className="flag flag-warn">
+                    {AI_FLAG[f] ?? f}
+                  </span>
+                ))}
+              </div>
+            )}
+            <p className="muted small">
+              Written by an AI model ({h.ai.model.replace(/:free$/, '')}) from the listing text only, so it can be wrong. Check the
+              registration page before you rely on it.
+            </p>
+          </section>
+        )}
 
         {deadline && Date.parse(deadline) > Date.now() && (
           <section className="detail-sec" aria-label="Time left">

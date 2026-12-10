@@ -91,6 +91,8 @@ export const TRUST_CHECK_LABEL: Record<string, string> = {
   'no-entry-fee': 'No entry fee',
   'multi-source': 'Confirmed on more than one platform',
   'community-confirmed': 'Visitors who rated it say it is genuine',
+  'ai-labelled': 'Audience, level and domains were read from the full listing by an AI model',
+  'ai-flagged': 'An AI model found warning signs in the listing text: check carefully before you register',
   'community-flagged': 'Several visitors reported it as suspicious: check carefully before you register',
 };
 
