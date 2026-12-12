@@ -40,7 +40,10 @@ test.describe('Quest board', () => {
     await finder.goto();
     const { dialog } = await finder.openDetails(finder.rows.first());
     await expect(dialog.getByRole('link', { name: /^Register on/ })).toBeVisible();
-    await expect(dialog.getByRole('timer')).toBeVisible();
+    // A timed deadline gets a ticking timer; a date without a time gets the date and a note instead.
+    const timer = dialog.getByRole('timer');
+    if (await timer.count()) await expect(timer).toBeVisible();
+    else await expect(dialog.locator('.deadline-when')).toContainText('no time');
     // The deadline line shows the date, and says "your local time" only when the listing gives a time of day.
     const when = dialog.locator('.deadline-when');
     await expect(when).toHaveText(/\d{4}/);

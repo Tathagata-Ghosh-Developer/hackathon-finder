@@ -44,8 +44,9 @@ export function deadlineOf(h: Hackathon): string | undefined {
 }
 
 /**
- * When a deadline or end date really passes. A date given without a time covers that whole day, wherever the
- * visitor is: it lasts until 23:59 on that date in the last time zone on earth (UTC-12).
+ * When a listing stops being shown. A date given without a time covers that whole day wherever the visitor is
+ * (until 23:59 in UTC-12), so no event disappears on its last day. Wording and timers do not use this generous
+ * edge: see daysLeft and countdown, which count calendar days in the visitor's own time zone.
  */
 export function deadlineMs(iso?: string): number {
   if (!iso) return NaN;
@@ -62,8 +63,8 @@ export function daysLeft(iso?: string, now = Date.now()): number | undefined {
   };
   const due = dateOnly(iso) ? Date.parse(iso.slice(0, 10)) / DAY : local(Date.parse(iso));
   const days = Math.round(due - local(now));
-  // Still open (a date-only deadline runs on in earlier time zones): never show a passed day.
-  return deadlineMs(iso) >= now ? Math.max(0, days) : Math.min(-1, days);
+  // A timed deadline that has passed is in the past even if it was earlier today.
+  return !dateOnly(iso) && Date.parse(iso) < now ? Math.min(-1, days) : days;
 }
 
 /** "Closes in 3 days", "Ends today", "Starts in 2 weeks". */
@@ -72,7 +73,9 @@ export function countdown(h: Hackathon, now = Date.now()): { text: string; urgen
   const d = daysLeft(target, now);
   if (d === undefined) return undefined;
   const verb = h.status === 'ongoing' ? 'Ends' : h.dates.registrationEnd ? 'Closes' : 'Starts';
-  const when = d <= 0 ? 'today' : d === 1 ? 'tomorrow' : d < 15 ? `in ${d} days` : d < 60 ? `in ${Math.round(d / 7)} weeks` : `in ${Math.round(d / 30)} months`;
+  // The date has passed where the visitor is, but the listing is still shown for later time zones.
+  if (d < 0) return { text: h.status === 'ongoing' ? 'End date passed here' : 'Closing date passed here: check the page', urgent: true };
+  const when = d === 0 ? 'today' : d === 1 ? 'tomorrow' : d < 15 ? `in ${d} days` : d < 60 ? `in ${Math.round(d / 7)} weeks` : `in ${Math.round(d / 30)} months`;
   return { text: `${verb} ${when}`, urgent: d <= 7 };
 }
 

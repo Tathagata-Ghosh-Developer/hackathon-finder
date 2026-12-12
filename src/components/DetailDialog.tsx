@@ -211,13 +211,20 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
         {deadline && deadlineMs(deadline) > Date.now() && (
           <section className="detail-sec" aria-label="Time left">
             <h3>{h.status === 'ongoing' ? 'Time until it ends' : 'Time left to register'}</h3>
-            <div className={cd?.urgent ? 'countdown-wrap urgent' : 'countdown-wrap'}>
-              <Countdown to={deadline} label={h.status === 'ongoing' ? `Time until ${h.title} ends` : `Time left to register for ${h.title}`} />
-            </div>
-            <p className="deadline-when">
-              {longDate(deadline)}
-              {!dateOnly(deadline) && ' (your local time)'}
-            </p>
+            {dateOnly(deadline) ? (
+              // No time given: a ticking timer would guess one. Say the date and advise the safe reading.
+              <p className="deadline-when">
+                {longDate(deadline)}. {cd?.text}. The listing gives a date but no time, so to be safe finish before this date starts where
+                you are.
+              </p>
+            ) : (
+              <>
+                <div className={cd?.urgent ? 'countdown-wrap urgent' : 'countdown-wrap'}>
+                  <Countdown to={deadline} label={h.status === 'ongoing' ? `Time until ${h.title} ends` : `Time left to register for ${h.title}`} />
+                </div>
+                <p className="deadline-when">{longDate(deadline)} (your local time)</p>
+              </>
+            )}
             {cd?.urgent && (
               <div className="cameo">
                 <Clutch size={52} say={h.status === 'ongoing' ? 'Final week, no cap' : 'Entries close this week'} />
