@@ -41,11 +41,14 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
 }
 
 /** For the native modal <dialog>, which traps focus itself: put focus back on the opener when it unmounts. */
-export function useReturnFocus() {
+export function useReturnFocus(fallback = '#results') {
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const active = document.activeElement;
+    const opener = active instanceof HTMLElement && active !== document.body ? active : null;
     return () => {
+      // Opened from a shared link there is no opener: focus the results so the keyboard has a place to start.
       if (opener?.isConnected) opener.focus({ preventScroll: true });
+      else document.querySelector<HTMLElement>(fallback)?.focus({ preventScroll: true });
     };
-  }, []);
+  }, [fallback]);
 }

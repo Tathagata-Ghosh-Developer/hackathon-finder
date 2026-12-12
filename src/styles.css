@@ -1207,6 +1207,7 @@ dialog.detail::backdrop {
 
 .detail-inner {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
   padding: 22px clamp(18px, 4vw, 28px) 40px;
 }
@@ -1441,7 +1442,7 @@ dialog.detail::backdrop {
 
   .filters-head {
     position: sticky;
-    top: 0;
+    top: 17px;
     z-index: 1;
     padding: 10px 0;
     background: var(--bg);
@@ -2053,6 +2054,21 @@ dialog.detail::backdrop {
   pointer-events: none;
 }
 
+/* As a popover (to sit above an open modal): drop the browser's popover box styling and keep the corner position. */
+.toasts[popover] {
+  inset: auto 20px 20px auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  color: inherit;
+}
+
+.toasts[popover]:not(:popover-open) {
+  display: grid;
+}
+
 .toast-ach {
   display: flex;
   gap: 12px;
@@ -2582,7 +2598,20 @@ dialog.detail::backdrop {
     transition: none;
   }
 
+  /* The drag handle stays at the top of the sheet while its content scrolls, so swipe-to-close always works. */
   .filters-grab {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    width: 100%;
+    height: 17px;
+    background: var(--bg);
+    touch-action: none;
+  }
+
+  .filters-grab::before {
+    content: '';
     display: block;
     width: 44px;
     height: 5px;
@@ -2623,6 +2652,10 @@ dialog.detail::backdrop {
 }
 
 /* Silkscreen's 2 and 5 read as Z and S, so numbers use the text face; the pixel font stays on word labels. */
+.pixel.qr-tile-lvl,
+.toast-ach .pixel,
+.facts .pixel,
+.pixel.qr-l-state,
 .pixel.lb-lvl,
 .pixel.lb-rank,
 .pixel.lvl-n,
@@ -2881,7 +2914,7 @@ dialog.detail::backdrop {
 }
 
 /* Wide screens: the list-row caption sits beside its track, so each row is shorter. */
-@media (min-width: 1024px) {
+@media (min-width: 1200px) {
   .qr:not(.qr-full) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 210px);
     align-items: end;
@@ -3216,4 +3249,16 @@ dialog.detail::backdrop {
 
 .deadline-date.urgent {
   color: var(--soon);
+}
+
+.qr-l-state.is-passed {
+  color: var(--soon);
+  border-color: color-mix(in srgb, var(--soon) 45%, transparent);
+}
+
+/* Long host names ("Register on codegeist2026.devpost.com") wrap instead of widening the panel on 320 px phones. */
+.detail-actions .btn {
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }

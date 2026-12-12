@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { motionTokens, springs, useSafeMotion } from '../lib/motion-tokens.ts';
 import { IsoCube } from './IsoCube.tsx';
@@ -29,10 +29,32 @@ export function announce(accepted: { title: string; xp: number } | null, achieve
 export function AchievementToasts() {
   const [items, setItems] = useState<Toast[]>([]);
   const { reduce } = useSafeMotion();
+  const box = useRef<HTMLDivElement>(null);
+
+  // A modal panel (the detail dialog) sits in the top layer; showing the toasts as a popover puts them above it.
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !items.length || typeof el.showPopover !== 'function') return;
+    try {
+      if (el.matches(':popover-open')) el.hidePopover();
+      el.showPopover();
+    } catch {
+      // Older browsers without popover support keep the plain fixed position.
+    }
+  }, [items]);
 
   useEffect(() => {
     const on = (e: Event) => {
-      const list = (e as CustomEvent<ToastInput[]>).detail.map((t, i) => ({ ...t, key: Date.now() + i }) as Toast);
+      const raw = (e as CustomEvent<ToastInput[]>).detail;
+      // One action can unlock several achievements: keep the "accepted" toast and fold the unlocks into one.
+      const unlocks = raw.filter((t) => t.kind === 'achievement');
+      const folded: ToastInput[] = [
+        ...raw.filter((t) => t.kind === 'accepted'),
+        ...(unlocks.length > 1
+          ? [{ kind: 'achievement' as const, name: `${unlocks.length} achievements unlocked`, detail: unlocks.map((u) => u.name).join(', ') }]
+          : unlocks),
+      ];
+      const list = folded.map((t, i) => ({ ...t, key: Date.now() + i }) as Toast);
       setItems((cur) => [...cur, ...list].slice(-3));
       for (const t of list) setTimeout(() => setItems((cur) => cur.filter((x) => x.key !== t.key)), 5000);
     };
@@ -41,7 +63,7 @@ export function AchievementToasts() {
   }, []);
 
   return (
-    <div className="toasts" role="status" aria-live="polite">
+    <div ref={box} className="toasts" role="status" aria-live="polite" popover="manual">
       <AnimatePresence>
         {items.map((t, i) => (
           <motion.div
@@ -54,7 +76,7 @@ export function AchievementToasts() {
             // Position springs; opacity fades plainly so it never dips. Toasts from one action arrive a beat apart.
             transition={{
               ...springs.reward,
-              opacity: { duration: motionTokens.duration.fast, ease: motionTokens.easing.out },
+              opacity: { duration: motionTokens.duration.fast, ease: motionTokens.easing.out, delay: Math.min(i, 3) * motionTokens.stagger.normal },
               delay: Math.min(i, 3) * motionTokens.stagger.normal,
             }}
           >

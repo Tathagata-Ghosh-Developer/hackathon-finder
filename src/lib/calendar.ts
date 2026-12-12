@@ -25,10 +25,21 @@ function eventSlot(h: Hackathon): Slot | undefined {
     return { title, allDay: false, from: stamp(new Date(Date.parse(end) - 15 * 60_000).toISOString()), to: stamp(end) };
   }
   if (dateOnly(start) && (!end || dateOnly(end))) return { title: h.title, allDay: true, from: day(start), to: nextDay(end ?? start) };
-  // A timed start with a date-only end runs to the end of that day.
-  const to = !end ? new Date(Date.parse(start) + 3_600_000).toISOString() : dateOnly(end) ? new Date(Date.parse(end) + 86_400_000 - 60_000).toISOString() : end;
-  return { title: h.title, allDay: false, from: stamp(start), to: stamp(to) };
+  // Mixed: a date-only side becomes the start or end of that calendar day in the visitor's own time zone.
+  const from = dateOnly(start) ? localStart(start) : start;
+  const to = !end ? new Date(Date.parse(from) + 3_600_000).toISOString() : dateOnly(end) ? localEnd(end) : end;
+  return { title: h.title, allDay: false, from: stamp(from), to: stamp(to) };
 }
+
+/** Local wall-clock helpers: a date without a time means that calendar day wherever the visitor is. */
+const localStart = (iso: string) => {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d, 0, 0).toISOString();
+};
+const localEnd = (iso: string) => {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d, 23, 59).toISOString();
+};
 
 /** The registration deadline as its own short entry. */
 function deadlineSlot(h: Hackathon): Slot | undefined {
@@ -39,9 +50,18 @@ function deadlineSlot(h: Hackathon): Slot | undefined {
   return { title, allDay: false, from: stamp(new Date(Date.parse(d) - 15 * 60_000).toISOString()), to: stamp(d) };
 }
 
-/** Google Calendar: the event when its dates are known, otherwise the registration deadline. */
+/** A listing with only an end date: one entry on that day. */
+function endSlot(h: Hackathon): Slot | undefined {
+  const e = h.dates.end;
+  if (!e || h.dates.start || h.dates.registrationEnd) return undefined;
+  const title = `Ends: ${h.title}`;
+  if (dateOnly(e)) return { title, allDay: true, from: day(e), to: nextDay(e) };
+  return { title, allDay: false, from: stamp(new Date(Date.parse(e) - 15 * 60_000).toISOString()), to: stamp(e) };
+}
+
+/** Google Calendar: the event when its dates are known, otherwise the registration deadline or the end date. */
 export function googleCalendarUrl(h: Hackathon): string | undefined {
-  const w = eventSlot(h) ?? deadlineSlot(h);
+  const w = eventSlot(h) ?? deadlineSlot(h) ?? endSlot(h);
   if (!w) return undefined;
   const p = new URLSearchParams({
     action: 'TEMPLATE',
@@ -71,7 +91,7 @@ function vevent(uid: string, w: Slot, h: Hackathon, alarm?: string): string[] {
 
 /** An .ics file with the event (when its dates are known) and the registration deadline with a reminder the day before. */
 export function icsFile(h: Hackathon): string | undefined {
-  const event = eventSlot(h);
+  const event = eventSlot(h) ?? endSlot(h);
   const deadline = deadlineSlot(h);
   if (!event && !deadline) return undefined;
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//hackathon-finder//EN', 'CALSCALE:GREGORIAN'];

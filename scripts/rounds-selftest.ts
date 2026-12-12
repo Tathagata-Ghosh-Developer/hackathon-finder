@@ -54,3 +54,9 @@ const want = [
 ];
 if (JSON.stringify(fromText.map((r) => [r.name, r.start, r.end ?? ''])) !== JSON.stringify(want)) throw new Error('text rules found the wrong stages');
 console.log('text rules passed', JSON.stringify(textReport));
+
+// A payout sentence that says "final" is not a stage.
+const payout = { dates: { start: '2026-11-23', end: '2026-12-18' }, ai: { rounds: [{ name: 'Final', start: '2026-12-16' }] } } as unknown as Hackathon;
+const payoutRounds = verifyRounds(payout, 'Rewards: the second and final batch of GNOT will be sent by December 16, 2026.');
+if (payoutRounds.length) throw new Error(`payout read as a stage: ${JSON.stringify(payoutRounds)}`);
+console.log('payout rule passed');

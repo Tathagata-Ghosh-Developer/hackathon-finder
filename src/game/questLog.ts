@@ -29,7 +29,7 @@ export const ACHIEVEMENTS: (Achievement & { test: (q: Quest[]) => boolean })[] =
   {
     id: 'polymath',
     name: 'Polymath',
-    detail: 'Quests across three different domains.',
+    detail: 'Three different domains in your quest log.',
     test: (q) => new Set(q.flatMap((x) => x.domains.filter((d) => d !== 'open-innovation'))).size >= 3,
   },
   {

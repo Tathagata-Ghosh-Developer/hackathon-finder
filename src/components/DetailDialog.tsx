@@ -221,7 +221,19 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
 
         {deadline && deadlineMs(deadline) > Date.now() && (
           <section className="detail-sec" aria-label="Time left">
-            <h3>{verb === 'Closes' ? 'Time left to register' : verb === 'Starts' ? 'Time until it starts' : 'Time until it ends'}</h3>
+            <h3>
+              {(daysLeft(deadline) ?? 0) < 0
+                ? verb === 'Closes'
+                  ? 'Registration deadline'
+                  : verb === 'Starts'
+                    ? 'Start date'
+                    : 'End date'
+                : verb === 'Closes'
+                  ? 'Time left to register'
+                  : verb === 'Starts'
+                    ? 'Time until it starts'
+                    : 'Time until it ends'}
+            </h3>
             {dateOnly(deadline) ? (
               // No time given: a ticking timer would guess one. Say the date plainly, then the safe reading.
               <>
@@ -243,7 +255,15 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
                 <div className={cd?.urgent ? 'countdown-wrap urgent' : 'countdown-wrap'}>
                   <Countdown to={deadline} label={verb === 'Closes' ? `Time left to register for ${h.title}` : verb === 'Starts' ? `Time until ${h.title} starts` : `Time until ${h.title} ends`} />
                 </div>
-                <p className="deadline-when">{longDate(deadline)} (your local time)</p>
+                <p className="deadline-when">
+                  {(() => {
+                    // Midnight closes the day before: say which day, not the next date at 00:00.
+                    const t = new Date(deadline);
+                    return t.getHours() === 0 && t.getMinutes() === 0
+                      ? `Midnight at the end of ${longDate(new Date(Date.parse(deadline) - 60_000).toISOString()).replace(/,\s*\d\d:\d\d$/, '')} (your local time)`
+                      : `${longDate(deadline)} (your local time)`;
+                  })()}
+                </p>
               </>
             )}
             {cd?.urgent && (
@@ -253,9 +273,9 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
                   say={(() => {
                     const d = daysLeft(deadline) ?? 7;
                     if (d < 0) return 'Check the page, quick';
-                    if (verb === 'Ends') return d <= 1 ? 'Final stretch, ship it' : 'Final week, keep shipping';
-                    if (verb === 'Starts') return d <= 1 ? 'Kickoff is close' : 'Kickoff this week';
-                    return d === 0 ? 'Entries close today' : d === 1 ? 'Entries close tomorrow' : 'Entries close this week';
+                    if (verb === 'Ends') return d <= 1 ? 'Final stretch, ship it' : `${d} days left, keep shipping`;
+                    if (verb === 'Starts') return d <= 1 ? 'Kickoff is close' : `Kickoff in ${d} days`;
+                    return d === 0 ? 'Entries close today' : d === 1 ? 'Entries close tomorrow' : `Entries close in ${d} days`;
                   })()}
                 />
               </div>
@@ -316,7 +336,9 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
               {h.team.min && h.team.max && h.team.min !== h.team.max ? `${h.team.min} to ${h.team.max}` : `Up to ${h.team.max ?? h.team.min}`}
             </Fact>
           )}
-          <Fact label="Entry fee">{h.fee === 'paid' ? 'Paid' : h.fee === 'free' ? 'Free' : 'Not stated'}</Fact>
+          <Fact label="Entry fee">
+            {h.fee === 'paid' ? 'Paid' : h.fee === 'free' ? 'Free' : h.sources.includes('mlh') ? 'Free (MLH member event)' : 'Not stated'}
+          </Fact>
           {h.participants ? <Fact label="Registered">{h.participants.toLocaleString('en')}</Fact> : null}
         </dl>
 
@@ -358,7 +380,7 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
             ))}
           </ul>
           <p className="muted small">
-            Found on {h.sources.map((s) => (s === 'curated' ? "the organiser's official site" : SOURCE_LABEL[s])).join(', ')}. First seen{' '}
+            Found on {h.sources.map((s) => (s === 'curated' ? "the organiser's official site" : SOURCE_LABEL[s])).join(' and ')}. First seen{' '}
             {shortDate(h.firstSeen)}. These checks run each night, from the listing and from visitor ratings; no person has reviewed this event.
             Rules and dates can change: the registration page is the final word.
           </p>

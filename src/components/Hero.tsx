@@ -123,7 +123,7 @@ export function Hero({ items, meta, focus, onOpen, onBrowse, onQuestLog, questCo
             </dd>
           </div>
           <div>
-            <dt>Closing within 7 days</dt>
+            <dt>Deadline within 7 days</dt>
             <dd className="display">
               <Tally value={stats.soon} format={int} />
             </dd>

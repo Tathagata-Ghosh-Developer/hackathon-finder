@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Hackathon } from '../../shared/types.ts';
-import { dateOnly, prizeLine, shortDate } from '../lib/format.ts';
+import { dateOnly, deadlineDay, prizeLine, shortDate } from '../lib/format.ts';
 import { MODE_LABEL, STATUS_LABEL } from '../lib/labels.ts';
 
 const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
@@ -54,12 +54,14 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
                 <button className="month-row" onClick={() => onOpen(h)}>
                   <time className="mono month-date">
                     {h.status === 'ongoing' && (h.dates.end ?? h.dates.registrationEnd)
-                      ? `Ends ${shortDate(h.dates.end ?? h.dates.registrationEnd)}`
+                      ? `Ends ${deadlineDay(h.dates.end ?? h.dates.registrationEnd)}`
                       : h.dates.start
                         ? shortDate(h.dates.start)
                         : h.dates.registrationEnd
-                          ? `Closes ${shortDate(h.dates.registrationEnd)}`
-                          : 'TBA'}
+                          ? `Closes ${deadlineDay(h.dates.registrationEnd)}`
+                          : h.dates.end
+                            ? `Ends ${deadlineDay(h.dates.end)}`
+                            : 'TBA'}
                   </time>
                   <span className="month-name">{h.title}</span>
                   <span className="month-meta muted">

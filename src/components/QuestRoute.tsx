@@ -31,8 +31,14 @@ function hopAt(marks: number[], x: number) {
 }
 
 function when(p: Phase) {
-  if (!p.from && p.to) return p.kind === 'registration' ? `Until ${shortDate(p.to)}` : shortDate(p.to);
-  return range(p.from, p.to !== p.from ? p.to : undefined);
+  // End dates print as the day that is ending when the time is exactly midnight (see deadlineDay).
+  if (!p.from && p.to) return p.kind === 'registration' ? `Until ${deadlineDay(p.to)}` : deadlineDay(p.to);
+  if (p.from && p.to && p.to !== p.from) {
+    const a = shortDate(p.from);
+    const b = deadlineDay(p.to);
+    return a === b ? a : `${a} to ${b}`;
+  }
+  return range(p.from);
 }
 
 function stateOf(p: Phase, now: number) {
@@ -41,13 +47,14 @@ function stateOf(p: Phase, now: number) {
   return 'next';
 }
 
-const STATE_LABEL = { done: 'Done', now: 'Now', next: 'Up next' } as const;
+const STATE_LABEL = { done: 'Done', now: 'Now', next: 'Up next', passed: 'Passed here', running: 'In progress' } as const;
 
 function caption(route: Route, now: number) {
   const { phase, inside } = phaseAt(route, now);
   if (!phase) return 'Wrapped up';
   // A date-only close that has passed where the visitor is: say so rather than "now".
-  if (inside && phase.to && daysLeft(phase.to) !== undefined && daysLeft(phase.to)! < 0) return `${phase.name}: closing date passed here`;
+  if (inside && phase.to && daysLeft(phase.to) !== undefined && daysLeft(phase.to)! < 0)
+    return `${phase.name}: ${phase.kind === 'registration' ? 'closing' : 'end'} date passed here`;
   if (inside) return phase.to ? `${phase.name} now, until ${deadlineDay(phase.to)}` : `${phase.name} now`;
   const at = phase.from ?? phase.to;
   return at ? `Next: ${phase.name}, ${shortDate(at)}` : `Next: ${phase.name}`;
@@ -125,6 +132,7 @@ function Track({ h, route, full }: { h: Hackathon; route: Route; full: boolean }
     // `still` is read once at mount on purpose: the list run must not restart when the set changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inView, reduce, route, x, full, today, dest]);
+  const passedHere = !!current?.to && (daysLeft(current.to) ?? 0) < 0;
   const summary = route.phases.map((p) => `${p.name}: ${when(p)}`).join('; ');
   const size = full ? 44 : 28;
 
@@ -168,7 +176,7 @@ function Track({ h, route, full }: { h: Hackathon; route: Route; full: boolean }
             <Dash mood={mood} running={running} size={size} />
           </motion.span>
           <AnimatePresence>
-            {full && done && (
+            {full && done && !passedHere && (
               <motion.span
                 key={today}
                 className="qr-say"
@@ -190,7 +198,10 @@ function Track({ h, route, full }: { h: Hackathon; route: Route; full: boolean }
         <>
           <ol className="qr-legend" aria-label={`Stages of ${h.title}`}>
             {route.phases.map((p, i) => {
-              const st = stateOf(p, nowMs);
+              // A date-only close that has passed where the visitor is (time zones ahead of UTC) is not "Now".
+              // One stage is "Now" (the one Dash stands on); others running at the same time read "In progress".
+              const raw = stateOf(p, nowMs);
+              const st = raw === 'now' && p.to && (daysLeft(p.to) ?? 0) < 0 ? 'passed' : raw === 'now' && p !== current ? 'running' : raw;
               return (
                 <li key={`${p.name}-${i}`} className={`is-${st}`}>
                   <span className={`qr-chip qr-${p.kind}`} aria-hidden="true" />

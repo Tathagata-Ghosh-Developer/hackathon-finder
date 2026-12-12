@@ -75,7 +75,7 @@ export function daysLeft(iso?: string, now = Date.now()): number | undefined {
     return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY;
   };
   // A timed deadline at exactly midnight belongs to the day that is ending (minus 1 ms).
-  const due = dateOnly(iso) ? Date.parse(iso.slice(0, 10)) / DAY : local(Date.parse(iso) - 1);
+  const due = dateOnly(iso) ? Date.parse(iso.slice(0, 10)) / DAY : local(Date.parse(iso) - 60_000);
   const days = Math.round(due - local(now));
   // A timed deadline that has passed is in the past even if it was earlier today.
   return !dateOnly(iso) && Date.parse(iso) < now ? Math.min(-1, days) : days;
@@ -95,7 +95,7 @@ export function countdown(h: Hackathon, now = Date.now()): { text: string; urgen
   if (d === undefined) return undefined;
   const verb = deadlineVerb(h);
   // The date has passed where the visitor is, but the listing is still shown for later time zones.
-  if (d < 0) return { text: h.status === 'ongoing' ? 'End date passed here' : 'Closing date passed here: check the page', urgent: true };
+  if (d < 0) return { text: h.status === 'ongoing' || verb === 'Ends' ? 'End date passed here' : 'Closing date passed here', urgent: true };
   if (target && atLocalMidnight(target) && d <= 1) return { text: `${verb} at midnight ${d === 0 ? 'tonight' : 'tomorrow night'}`, urgent: true };
   const when = d === 0 ? 'today' : d === 1 ? 'tomorrow' : d < 15 ? `in ${d} days` : d < 60 ? `in ${Math.round(d / 7)} weeks` : `in ${Math.round(d / 30)} months`;
   return { text: `${verb} ${when}`, urgent: d <= 7 };

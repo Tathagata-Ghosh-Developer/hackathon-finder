@@ -44,7 +44,17 @@ export function routeOf(h: Hackathon, nowMs = Date.now()): Route | null {
   let finaleFrom = h.dates.start;
   let finaleTo = h.dates.end;
 
-  if (ok(regEnd)) {
+  // Only an end date (no start, no registration close): the listing is open until then, so that is one open stage.
+  if (!ok(regEnd) && !h.dates.start && ok(evEnd)) {
+    const seen = t(h.firstSeen);
+    const from = Math.min(ok(seen) ? seen : evEnd, evEnd - DAY, nowMs);
+    phases.push({ kind: 'registration', name: 'Open', start: from, end: evEnd, to: h.dates.end });
+    finaleStart = NaN;
+  }
+
+  // Registration that stays open until the event ends (Devpost style) is the same window as the event: draw the event only.
+  const regCoversEvent = ok(regEnd) && ok(evStart) && ok(evEnd) && regEnd >= evEnd - DAY && (!ok(regStart) || regStart <= evStart + DAY);
+  if (ok(regEnd) && !regCoversEvent) {
     const seen = t(h.firstSeen);
     const from = ok(regStart) ? regStart : Math.min(ok(seen) ? seen : regEnd, regEnd - DAY, nowMs);
     phases.push({ kind: 'registration', name: 'Registration', start: from, end: regEnd, from: h.dates.registrationStart, to: h.dates.registrationEnd });
@@ -56,7 +66,8 @@ export function routeOf(h: Hackathon, nowMs = Date.now()): Route | null {
   const evFrom = day(h.dates.start ?? h.dates.end);
   const evTo = day(h.dates.end ?? h.dates.start);
   // Same days as the event, or inside an event of three days or less.
-  const shortEvent = !!evFrom && !!evTo && Date.parse(evTo) - Date.parse(evFrom) <= 2 * DAY;
+  // Needs both a start and an end: an end date alone says nothing about how long the event is.
+  const shortEvent = !!h.dates.start && !!h.dates.end && !!evFrom && !!evTo && Date.parse(evTo) - Date.parse(evFrom) <= 2 * DAY;
   const isEvent = (r: { start?: string; end?: string }) => {
     const a = day(r.start ?? r.end)!;
     const b = day(r.end ?? r.start)!;
@@ -75,16 +86,22 @@ export function routeOf(h: Hackathon, nowMs = Date.now()): Route | null {
   if (partsOfEvent) finaleStart = NaN;
   const last = rounds[rounds.length - 1];
   if (last && /final/i.test(last.name)) {
-    finaleName = last.name;
-    finaleQuote = last.quote;
-    rounds = rounds.slice(0, -1);
-    // A short event is the final itself; a long event window is the whole season, so the final keeps its own date.
-    if (!ok(finaleStart) || !shortEvent) {
+    if (!ok(finaleStart)) {
+      // No event dates: the final is the finale, on its own dates.
+      finaleName = last.name;
+      finaleQuote = last.quote;
+      rounds = rounds.slice(0, -1);
       finaleStart = t(last.start ?? last.end);
       finaleEnd = endOf(last.end ?? last.start);
       finaleFrom = last.start;
       finaleTo = last.end;
+    } else if (shortEvent) {
+      // A short event is the final itself: it takes the final's name and quote.
+      finaleName = last.name;
+      finaleQuote = last.quote;
+      rounds = rounds.slice(0, -1);
     }
+    // A long event window is the whole season: the final stays its own dated stage after it starts.
   }
   for (const r of rounds) {
     const a = t(r.start ?? r.end);
@@ -163,7 +180,7 @@ export function milestones(r: Route): number[] {
 }
 
 export const MOOD_LINE: Record<Mood, string> = {
-  sleepy: "Zzz, doors aren't open yet",
+  sleepy: 'Zzz, waiting for kickoff',
   happy: 'Registration is open, slide in',
   panic: 'Last call to register',
   focused: 'Locked in, heads down',

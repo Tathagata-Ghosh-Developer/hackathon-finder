@@ -151,7 +151,7 @@ function monthOf(word: string): number {
 }
 
 /** Stage words. Registration on its own is not a stage; it already has its own bar. */
-const STAGE = /\b(round\s*(?:\d|one|two|three|i{1,3}\b)|idea(?:tion|thon)?|prototyp\w*|submission|shortlist\w*|results?|announce\w*|finale|grand\s+final|finals?|demo\s+day|pitch\w*|qualifier\w*|semi-?finals?|evaluation|judging|build\s+(?:day|period|phase)|hackathon\s+day|offline\s+(?:round|hackathon)|online\s+(?:round|hackathon))\b/i;
+const STAGE = /\b(round\s*(?:\d|one|two|three|i{1,3}\b)|idea(?:tion|thon)?|prototyp\w*|submission|shortlist\w*|results?|announce\w*|finale|grand\s+final|finals?(?!\s+(?:batch|payments?|payouts?|rewards?|amounts?|instal\w*|tranche))|demo\s+day|pitch\w*|qualifier\w*|semi-?finals?|evaluation|judging|build\s+(?:day|period|phase)|hackathon\s+day|offline\s+(?:round|hackathon)|online\s+(?:round|hackathon))\b/i;
 const CONNECTOR = /\s+(?:on|by|from|at|till|until|is|are|will be|starts?|begins?|ends?|closes?|deadline|date)\s*:?\s*$/i;
 
 interface Found {
@@ -251,6 +251,8 @@ export function verifyRounds(h: Hackathon, source: string, report?: RoundCheck):
       if (Number.isNaN(ms) || ms < lo || ms > hi) continue;
       const hit = nearest(datePatterns(iso).flatMap((re) => allIndexes(re, text)), names);
       if (!hit) continue;
+      // "the final batch of rewards will be sent by 16 Dec" is a payout, not a stage.
+      if (/^finals?\s+(?:batch|payments?|payouts?|rewards?|amounts?|instal\w*|tranche)/i.test(text.slice(hit.nameAt, hit.nameAt + 40))) continue;
       proof.push({ iso, ...hit });
       if (key === 'start') start = iso;
       else end = iso;

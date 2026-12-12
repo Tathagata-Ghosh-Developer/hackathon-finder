@@ -50,7 +50,8 @@ export function Voxel({ layers, overlay, size = 64, label, depth = 5, say }: {
 
   useEffect(() => {
     if (reduce || !inView) return;
-    const c = animate(sway, [-16, 16], { duration: 3.2, repeat: Infinity, repeatType: 'mirror', ease: motionTokens.easing.inOut });
+    // A few sways when the character comes into view, then it rests facing front: no endless loop keeping the page busy.
+    const c = animate(sway, [0, -16, 16, -10, 0], { duration: 6, ease: motionTokens.easing.inOut });
     const onVis = () => (document.visibilityState === 'hidden' ? c.pause() : c.play());
     document.addEventListener('visibilitychange', onVis);
     return () => {

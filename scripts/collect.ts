@@ -85,7 +85,7 @@ if (only.length) {
 }
 
 let items = dedupe(collected.filter((h) => h.status !== 'closed'));
-for (const m of sponsorMerges) console.log(`merged by organiser, end date and prize: ${m}`);
+for (const m of sponsorMerges) console.log(`merged across sources by organiser or dates: ${m}`);
 
 // Keep first-seen dates stable across runs.
 for (const h of items) {

@@ -135,7 +135,8 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
                 />
               </div>
               <p className="small muted">
-                {need - into} XP to rank {rank + 1}. Accepting a quest earns XP by its level: Lv 1 {XP.beginner}, Lv 2 {XP.intermediate}, Lv 3 {XP.advanced}, Lv S {XP.specialised}.
+                {need - into} XP to rank {rank + 1}. Accepting a quest earns XP by its level: {XP.beginner} for Lv 1, {XP.intermediate} for Lv 2, {XP.advanced} for Lv 3 and{' '}
+                {XP.specialised} for Lv S.
               </p>
             </section>
 
@@ -193,7 +194,18 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
                               <span className="muted">No deadline listed</span>
                             )}
                           </span>
-                          <button className="icon-btn ql-remove" onClick={() => onRemove(q.id)} aria-label={`Remove ${q.title} from the quest log`}>
+                          <button className="icon-btn ql-remove" onClick={() => {
+                              const ids = quests.map((x) => x.id);
+                              const i = ids.indexOf(q.id);
+                              const next = ids[i + 1] ?? ids[i - 1];
+                              onRemove(q.id);
+                              // Keep keyboard focus in the list: the next quest, the previous one, or the panel.
+                              requestAnimationFrame(() =>
+                                (next ? panel.current?.querySelector<HTMLElement>(`[data-quest="${CSS.escape(next)}"]`) : null)?.focus() ?? panel.current?.focus(),
+                              );
+                            }}
+                            aria-label={`Remove ${q.title} from the quest log`}
+                          >
                             <Icon name="close" size={16} />
                           </button>
                         </Reorder.Item>

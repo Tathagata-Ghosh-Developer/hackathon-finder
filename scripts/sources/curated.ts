@@ -232,7 +232,8 @@ const ENTRIES: CollectedItem[] = [
     locationText: 'Online',
     registrationEnd: '2026-12-22T12:00:00-08:00',
     start: '2026-10-27',
-    end: '2026-12-22',
+    // Devpost lists the submission deadline as 22 Dec, 12:00 PT (its own listing gives the time).
+    end: '2026-12-22T12:00:00-08:00',
     prizeText: '$120,000+ in prizes',
     prizeAmount: 120000,
     prizeCurrency: 'USD',

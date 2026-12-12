@@ -159,7 +159,7 @@ export function FilterPanel({ items, filters: f, index, now, update, reset, open
         {group('status', 'Status', ['ongoing', 'open', 'upcoming'], STATUS_LABEL)}
         <label className="toggle">
           <input type="checkbox" checked={f.closingSoon} onChange={(e) => update({ closingSoon: e.target.checked })} />
-          <span>Closing within 7 days</span>
+          <span>Deadline within 7 days</span>
         </label>
 
         {group('audience', 'Who can join', AUDIENCE_OPTIONS, AUDIENCE_LABEL)}
@@ -227,7 +227,7 @@ export function FilterPanel({ items, filters: f, index, now, update, reset, open
           <legend>Checks</legend>
           <label className="toggle">
             <input type="checkbox" checked={f.verified} onChange={(e) => update({ verified: e.target.checked })} />
-            <span>Auto-checked: dates, organiser, no fee mentioned</span>
+            <span>Auto-checked: dates, organiser, no entry fee mentioned</span>
           </label>
           <label className="toggle">
             <input type="checkbox" checked={f.free} onChange={(e) => update({ free: e.target.checked })} />

@@ -346,7 +346,7 @@ export function DesignSuite() {
               return (
                 <div key={v} style={{ background: hex, color: light ? '#0d0e12' : '#f2efe6' }}>
                   <strong style={{ fontWeight: 600 }}>{role}</strong>
-                  <span className="pixel" style={{ fontSize: 11 }}>
+                  <span className="pixel" style={{ fontSize: 16 }}>
                     {hex}
                   </span>
                   <span style={{ fontSize: 11, opacity: 0.75 }}>{contrast(hex, '#0d0e12').toFixed(1)}:1 on page</span>
@@ -438,7 +438,7 @@ export function DesignSuite() {
         <section className="ds-sec" id="game-layer" aria-labelledby="game-t">
           <header>
             <h2 id="game-t">Game layer</h2>
-            <p>Four original pixel characters. Bit puts on its shades when you accept a quest, Clutch shows up when a deadline is close, Gob guards the biggest prize pools, and Dash runs each hackathon's quest route to today. The countdown ticks in pixel digits. Every reward uses one spring with a small overshoot.</p>
+            <p>Four original pixel characters. Bit puts on its shades when you accept a quest, Clutch shows up when a deadline is close, Gob guards the biggest prize pools, and Dash runs each hackathon's quest route to today. The countdown ticks in the text face, since the pixel font's 2 and 5 read as Z and S. Every reward uses one spring with a small overshoot.</p>
           </header>
           <div className="grid-2">
             <AcceptDemo />
@@ -476,7 +476,7 @@ export function DesignSuite() {
             ].map(([name, el]) => (
               <figure key={name as string} style={{ display: 'grid', justifyItems: 'center', gap: 8, margin: 0 }}>
                 {el}
-                <figcaption className="pixel" style={{ fontSize: 11 }}>
+                <figcaption className="pixel" style={{ fontSize: 16 }}>
                   {name}
                 </figcaption>
               </figure>
@@ -486,7 +486,7 @@ export function DesignSuite() {
             {(['sleepy', 'happy', 'panic', 'focused', 'hyped', 'proud'] as Mood[]).map((m) => (
               <li key={m} style={{ display: 'grid', gap: 8, justifyItems: 'start', alignContent: 'start' }}>
                 <Dash mood={m} running={false} size={44} />
-                <span className="pixel" style={{ fontSize: 11 }}>{m}</span>
+                <span className="pixel" style={{ fontSize: 16 }}>{m}</span>
                 <span className="muted" style={{ fontSize: 13 }}>{MOOD_LINE[m]}</span>
               </li>
             ))}

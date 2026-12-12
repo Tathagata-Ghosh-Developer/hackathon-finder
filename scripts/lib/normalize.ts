@@ -223,7 +223,7 @@ const specific = (k: string) => !!k && !PLATFORM_ROOTS.test(k) && !/^(docs\.goog
 const GENERIC = new Set(
   'the of and for in at by on a an university college institute institution school society club team department dept indian india national international global foundation association group community hack hackathon hackathons challenge competition edition season online virtual summit fest tech technology technologies ai'.split(' '),
 );
-const words = (s?: string) => (s?.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 2 && !GENERIC.has(w));
+const words = (s?: string) => (s?.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 2 && !GENERIC.has(w) && !/^\d+$/.test(w));
 
 /** Organiser's first distinctive word + end day + prize: the same competition listed under two titles. */
 function sponsorKey(h: Hackathon): string | undefined {
@@ -233,10 +233,21 @@ function sponsorKey(h: Hackathon): string | undefined {
   return org && end && usd >= 1000 ? `${org}|${end}|${Math.round(usd)}` : undefined;
 }
 
-/** The two titles must also share at least two distinctive words ("agent", "physical", "engineering"). */
+/** The two titles must share two distinctive words ("agent", "physical"), or one rare long word ("technika"). */
 function titlesOverlap(a: Hackathon, b: Hackathon): boolean {
   const wa = new Set(words(a.title).map((w) => w.slice(0, 6)));
-  return words(b.title).filter((w) => wa.has(w.slice(0, 6))).length >= 2;
+  const shared = words(b.title).filter((w) => wa.has(w.slice(0, 6)));
+  return shared.length >= 2 || shared.some((w) => w.length >= 6);
+}
+
+/** Same start and end day, or same registration close and prize: two more ways one event shows up twice. */
+const dayOf = (s?: string) => s?.slice(0, 10);
+function sameWindowKey(h: Hackathon): string | undefined {
+  return h.dates.start && h.dates.end ? `w|${dayOf(h.dates.start)}|${dayOf(h.dates.end)}` : undefined;
+}
+function sameCloseKey(h: Hackathon): string | undefined {
+  const usd = h.prize.usd ?? 0;
+  return h.dates.registrationEnd && usd > 0 ? `c|${dayOf(h.dates.registrationEnd)}|${Math.round(usd)}` : undefined;
 }
 
 /** Merges made by the organiser rule, printed by collect.ts so each one can be checked. */
@@ -265,6 +276,7 @@ export function dedupe(items: Hackathon[]): Hackathon[] {
   // A page shared by two sources is the same event even when the titles differ ("Codegeist 2026" and its full tagline).
   const byPage = new Map<string, Hackathon>();
   const bySponsor = new Map<string, Hackathon>();
+  const byDates = new Map<string, Hackathon[]>();
   const remember = (h: Hackathon) => {
     for (const k of [urlKey(h.url), urlKey(h.registrationUrl)]) if (specific(k) && !byPage.has(k)) byPage.set(k, h);
   };
@@ -286,6 +298,19 @@ export function dedupe(items: Hackathon[]): Hackathon[] {
       continue;
     }
     if (sig) bySponsor.set(sig, h);
+    // Organiser names often differ between platforms; matching dates (or close and prize) plus title words still say "same event".
+    let twinByDates: Hackathon | undefined;
+    for (const k of [sameWindowKey(h), sameCloseKey(h)]) {
+      if (!k) continue;
+      const other = (byDates.get(k) ?? []).find((x) => x.source !== h.source && titlesOverlap(x, h));
+      if (other) twinByDates = other;
+    }
+    if (twinByDates) {
+      sponsorMerges.push(`${twinByDates.id} "${twinByDates.title}" + ${h.id} "${h.title}" (same dates)`);
+      merge(twinByDates, h);
+      continue;
+    }
+    for (const k of [sameWindowKey(h), sameCloseKey(h)]) if (k) byDates.set(k, [...(byDates.get(k) ?? []), h]);
     const key = titleKey(h.title);
     if (key.length < 4) {
       out.push(h);

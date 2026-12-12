@@ -101,12 +101,12 @@ export default function MapLibreView({ items, onOpen }: { items: Hackathon[]; on
     });
 
     m.on('load', () => {
-      // Frame the events instead of a fixed view, so Europe and the Americas are in sight too.
+      // Face the globe toward where most events are (the median point), so the biggest cluster is in front;
+      // a bounding box across both hemispheres would centre on the empty Atlantic.
       const pts = data.current.features.map((f) => (f.geometry as GeoJSON.Point).coordinates as [number, number]);
-      if (pts.length > 1) {
-        const b = new maplibregl.LngLatBounds(pts[0], pts[0]);
-        for (const p of pts) b.extend(p);
-        m.fitBounds(b, { padding: 48, maxZoom: 3, duration: 0 });
+      if (pts.length > 2) {
+        const median = (v: number[]) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)];
+        m.jumpTo({ center: [median(pts.map((p) => p[0])), median(pts.map((p) => p[1]))], zoom: matchMedia('(max-width: 720px)').matches ? 1.2 : 1.5 });
       }
       m.on('click', 'clusters', async (e: MapLayerMouseEvent) => {
         const f = e.features?.[0];

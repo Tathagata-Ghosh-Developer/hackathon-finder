@@ -218,8 +218,8 @@ export function App() {
 
       <footer className="site-foot wrap">
         <p>
-          Listings come from public pages of Devpost, MLH, Unstop, Devfolio, DoraHacks, ETHGlobal, HackerEarth, Kaggle and
-          others, and from organisers' own sites. Always confirm rules and dates on the registration page.
+          Listings come from public pages of Devpost, MLH, Unstop, Devfolio, Internshala, Kaggle, DoraHacks and others, and from
+          organisers' own sites. Always confirm rules and dates on the registration page.
         </p>
         <p>
           <button className="linkish" onClick={() => setSourcesOpen(true)}>

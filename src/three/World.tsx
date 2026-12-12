@@ -123,6 +123,8 @@ function Scene({ items, focus, reducedMotion, compact, effects, onHover, onPick 
 
       <OrbitControls
         ref={controls}
+        // Reduced motion: the globe stops as soon as the drag ends instead of coasting.
+        enableDamping={!reducedMotion}
         makeDefault
         enablePan={false}
         enableZoom={!compact}

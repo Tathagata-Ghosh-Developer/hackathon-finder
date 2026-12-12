@@ -50,13 +50,13 @@ function chips(f: Filters, update: (p: Partial<Filters>) => void): Chip[] {
   list('kind', KIND_LABEL);
   list('source', SOURCE_LABEL);
   if (f.country) out.push({ key: 'country', label: f.country, remove: () => update({ country: '' }) });
-  if (f.closingSoon) out.push({ key: 'soon', label: 'Closing within 7 days', remove: () => update({ closingSoon: false }) });
+  if (f.closingSoon) out.push({ key: 'soon', label: 'Deadline within 7 days', remove: () => update({ closingSoon: false }) });
   if (f.cash) out.push({ key: 'cash', label: 'Cash prize', remove: () => update({ cash: false }) });
   if (f.goodies) out.push({ key: 'goodies', label: 'Swag, credits or goodies', remove: () => update({ goodies: false }) });
   if (f.jobs) out.push({ key: 'jobs', label: 'Internship or job offers', remove: () => update({ jobs: false }) });
   if (f.minPrize) out.push({ key: 'min', label: `Prize ≥ $${f.minPrize.toLocaleString('en')}`, remove: () => update({ minPrize: 0 }) });
   if (f.verified) out.push({ key: 'verified', label: 'Auto-checked', remove: () => update({ verified: false }) });
-  if (f.free) out.push({ key: 'free', label: 'No fee mentioned', remove: () => update({ free: false }) });
+  if (f.free) out.push({ key: 'free', label: 'No entry fee mentioned', remove: () => update({ free: false }) });
   return out;
 }
 
