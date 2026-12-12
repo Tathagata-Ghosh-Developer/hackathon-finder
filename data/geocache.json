@@ -453,6 +453,13 @@
   "country": "India",
   "countryCode": "IN"
  },
+ "iit guwahati, guwahati, assam, india": {
+  "lat": 26.1925,
+  "lng": 91.6946,
+  "city": "Assam",
+  "country": "India",
+  "countryCode": "IN"
+ },
  "iit jodhpur campus, jodhpur, rajasthan, india": null,
  "iit jodhpur, jodhpur, rajasthan, india": {
   "lat": 26.2714,
@@ -1457,6 +1464,13 @@
  "viraj international school ,survey no.27, boisar - tarapur rd, near kurgaon grampanchayat office kurgaon, boisar, maharashtra 401502, boisar, maharashtra, india": null,
  "virginia de land theatre": null,
  "vishnu institute of technology (vitb), bhimavaram, andhra pradesh, india": null,
+ "vishnu institute of technology, bhimavaram, andhra pradesh, india": {
+  "lat": 16.566,
+  "lng": 81.5225,
+  "city": "Bhimavaram",
+  "country": "India",
+  "countryCode": "IN"
+ },
  "vit chennai": {
   "lat": 12.8429,
   "lng": 80.1554,

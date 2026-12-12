@@ -101,6 +101,13 @@ export default function MapLibreView({ items, onOpen }: { items: Hackathon[]; on
     });
 
     m.on('load', () => {
+      // Frame the events instead of a fixed view, so Europe and the Americas are in sight too.
+      const pts = data.current.features.map((f) => (f.geometry as GeoJSON.Point).coordinates as [number, number]);
+      if (pts.length > 1) {
+        const b = new maplibregl.LngLatBounds(pts[0], pts[0]);
+        for (const p of pts) b.extend(p);
+        m.fitBounds(b, { padding: 48, maxZoom: 3, duration: 0 });
+      }
       m.on('click', 'clusters', async (e: MapLayerMouseEvent) => {
         const f = e.features?.[0];
         if (!f) return;
@@ -163,7 +170,7 @@ export default function MapLibreView({ items, onOpen }: { items: Hackathon[]; on
       <div ref={el} className="map" role="region" aria-label={`3D map of ${placed.length} in-person and hybrid hackathons`} />
       <p className="map-note muted">
         {placed.length.toLocaleString('en')} in-person or hybrid events on the map.
-        {online > 0 && ` ${online.toLocaleString('en')} online or unlocated events are in the list view.`} Map © MapTiler © OpenStreetMap contributors.
+        {online > 0 && ` ${online.toLocaleString('en')} online or unlocated events are in the list view.`}
       </p>
     </div>
   );

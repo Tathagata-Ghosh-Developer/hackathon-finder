@@ -34,6 +34,8 @@ let summary: Record<string, Summary> = {};
 let requested = false;
 /** True when the ratings service could not be reached, so "no ratings" is not claimed. */
 let failed = false;
+/** True once the summary has arrived (or failed), so the panel can tell "loading" from "no ratings". */
+let settled = false;
 const listeners = new Set<() => void>();
 
 function load() {
@@ -47,11 +49,13 @@ function load() {
     .then((s: Record<string, Summary>) => {
       summary = s;
       failed = false;
+      settled = true;
       listeners.forEach((l) => l());
     })
     .catch(() => {
       requested = false;
       failed = true;
+      settled = true;
       summary = { ...summary };
       listeners.forEach((l) => l());
     });
@@ -70,6 +74,7 @@ export function useSummary(): Record<string, Summary> {
 }
 
 export const ratingsFailed = () => failed;
+export const ratingsSettled = () => settled;
 
 export async function fetchFeedback(id: string): Promise<Feedback[]> {
   const r = await fetch(`${RATINGS_API}/feedback?id=${encodeURIComponent(id)}`);

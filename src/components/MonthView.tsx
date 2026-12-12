@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Hackathon } from '../../shared/types.ts';
-import { prizeLine, shortDate } from '../lib/format.ts';
+import { dateOnly, prizeLine, shortDate } from '../lib/format.ts';
 import { MODE_LABEL, STATUS_LABEL } from '../lib/labels.ts';
 
 const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
@@ -18,10 +18,14 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
         label = 'Happening now';
         sortKey = 0;
       } else if (h.dates.start) {
+        // A date without a time is a calendar date: group it by its own month, not the visitor's local one.
         const d = new Date(h.dates.start);
-        key = `${d.getFullYear()}-${d.getMonth()}`;
-        label = monthFmt.format(d);
-        sortKey = d.getFullYear() * 12 + d.getMonth();
+        const utc = dateOnly(h.dates.start);
+        const y = utc ? d.getUTCFullYear() : d.getFullYear();
+        const mo = utc ? d.getUTCMonth() : d.getMonth();
+        key = `${y}-${mo}`;
+        label = monthFmt.format(new Date(Date.UTC(y, mo, 15)));
+        sortKey = y * 12 + mo;
       } else {
         key = 'tba';
         label = 'Start date not announced';
@@ -54,7 +58,7 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
                       : h.dates.start
                         ? shortDate(h.dates.start)
                         : h.dates.registrationEnd
-                          ? `Reg. ${shortDate(h.dates.registrationEnd)}`
+                          ? `Closes ${shortDate(h.dates.registrationEnd)}`
                           : 'TBA'}
                   </time>
                   <span className="month-name">{h.title}</span>

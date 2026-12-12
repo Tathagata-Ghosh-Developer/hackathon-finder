@@ -10,7 +10,7 @@ import { Dash } from '../game/Runner.tsx';
 import type { Mood } from '../lib/phases.ts';
 import { MOOD_LINE } from '../lib/phases.ts';
 import { motionTokens, springs, useSafeMotion } from '../lib/motion-tokens.ts';
-import { deadlineOf, prizeLine } from '../lib/format.ts';
+import { deadlineMs, deadlineOf, prizeLine } from '../lib/format.ts';
 
 const RAMP: [string, string, string][] = [
   ['--night', '#0d0e12', 'Page'],
@@ -223,10 +223,10 @@ export function DesignSuite() {
       .then((r) => r.json())
       .then((all: Hackathon[]) => {
         const now = Date.now();
-        const live = all.filter((h) => Date.parse(deadlineOf(h) ?? '') > now);
+        const live = all.filter((h) => deadlineMs(deadlineOf(h)) > now);
         setCount(live.length);
         setPot(live.reduce((s, h) => s + (h.prize.usd ?? 0), 0));
-        setSample(live.filter((h) => (h.prize.usd ?? 0) >= 25_000).sort((a, b) => Date.parse(deadlineOf(a)!) - Date.parse(deadlineOf(b)!))[0] ?? live[0] ?? null);
+        setSample(live.filter((h) => (h.prize.usd ?? 0) >= 25_000).sort((a, b) => deadlineMs(deadlineOf(a)) - deadlineMs(deadlineOf(b)))[0] ?? live[0] ?? null);
       })
       .catch(() => undefined);
   }, []);
@@ -241,7 +241,7 @@ export function DesignSuite() {
           Design suite, version 2
         </span>
         <nav aria-label="Sections">
-          {['Logo', 'Color', 'Type', '3D pieces', 'Game layer', 'Components', 'Motion'].map((s) => (
+          {['Logo', 'Colour', 'Type', '3D pieces', 'Game layer', 'Cast', 'Components', 'Motion'].map((s) => (
             <a key={s} href={`#${s.toLowerCase().replace(/\s+/g, '-')}`}>
               {s}
             </a>
@@ -335,9 +335,9 @@ export function DesignSuite() {
           </div>
         </section>
 
-        <section className="ds-sec" id="color" aria-labelledby="color-t">
+        <section className="ds-sec" id="colour" aria-labelledby="colour-t">
           <header>
-            <h2 id="color-t">Color</h2>
+            <h2 id="colour-t">Colour</h2>
             <p>A night ink ramp carries every surface, border and text. Gold is the only accent in the interface. The other hues appear only inside the moments, where each one means one thing.</p>
           </header>
           <div className="ramp">
@@ -438,7 +438,7 @@ export function DesignSuite() {
         <section className="ds-sec" id="game-layer" aria-labelledby="game-t">
           <header>
             <h2 id="game-t">Game layer</h2>
-            <p>Four original pixel characters. Bit puts on its shades when you accept a quest, Clutch shows up when a deadline is close, Gob guards the previous editions, and Dash runs each hackathon's quest route to today. The countdown ticks in pixel digits. Every reward uses one spring with a small overshoot.</p>
+            <p>Four original pixel characters. Bit puts on its shades when you accept a quest, Clutch shows up when a deadline is close, Gob guards the biggest prize pools, and Dash runs each hackathon's quest route to today. The countdown ticks in pixel digits. Every reward uses one spring with a small overshoot.</p>
           </header>
           <div className="grid-2">
             <AcceptDemo />
@@ -469,13 +469,22 @@ export function DesignSuite() {
             </p>
           </header>
           <div className="panel" style={{ display: 'flex', gap: 28, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-            <Bit size={56} />
-            <Clutch size={56} />
-            <Gob size={56} />
+            {[
+              ['Bit', <Bit key="b" size={56} />],
+              ['Clutch', <Clutch key="c" size={56} />],
+              ['Gob', <Gob key="g" size={56} />],
+            ].map(([name, el]) => (
+              <figure key={name as string} style={{ display: 'grid', justifyItems: 'center', gap: 8, margin: 0 }}>
+                {el}
+                <figcaption className="pixel" style={{ fontSize: 11 }}>
+                  {name}
+                </figcaption>
+              </figure>
+            ))}
           </div>
           <ul className="panel" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 18, listStyle: 'none', margin: '12px 0 0' }}>
             {(['sleepy', 'happy', 'panic', 'focused', 'hyped', 'proud'] as Mood[]).map((m) => (
-              <li key={m} style={{ display: 'grid', gap: 8, justifyItems: 'start' }}>
+              <li key={m} style={{ display: 'grid', gap: 8, justifyItems: 'start', alignContent: 'start' }}>
                 <Dash mood={m} running={false} size={44} />
                 <span className="pixel" style={{ fontSize: 11 }}>{m}</span>
                 <span className="muted" style={{ fontSize: 13 }}>{MOOD_LINE[m]}</span>

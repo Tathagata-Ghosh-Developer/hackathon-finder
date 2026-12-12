@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { motionTokens } from '../lib/motion-tokens.ts';
-import { fetchFeedback, loadTurnstile, ratingsFailed, submitRating, TURNSTILE_SITE_KEY, useSummary, type Feedback } from '../game/ratings.ts';
+import { fetchFeedback, loadTurnstile, ratingsFailed, ratingsSettled, submitRating, TURNSTILE_SITE_KEY, useSummary, type Feedback } from '../game/ratings.ts';
 import { shortDate } from '../lib/format.ts';
 import { useTheme } from '../lib/theme.ts';
 
@@ -156,7 +156,7 @@ export function Ratings({ id }: { id: string }) {
           </p>
         </div>
       ) : (
-        <p className="muted small">{ratingsFailed() ? 'Ratings could not be loaded right now. Try again later.' : 'No ratings yet. Yours would be the first.'}</p>
+        <p className="muted small">{!ratingsSettled() ? 'Loading ratings' : ratingsFailed() ? 'Ratings could not be loaded right now. Try again later.' : 'No ratings yet. Yours would be the first.'}</p>
       )}
 
       {feedback && feedback.length > 0 && (
@@ -212,7 +212,8 @@ export function Ratings({ id }: { id: string }) {
             {state.phase === 'sending' ? 'Sending' : 'Submit rating'}
           </button>
           <p className="muted small">
-            Anonymous: no account, and your IP address is never stored. One rating per browser per hackathon; sending again replaces yours.
+            Anonymous: no account needed. Your IP address is not stored, only a one-way code of it that limits ratings per network. One
+            rating per browser per hackathon; sending again replaces yours.
           </p>
         </form>
       )}

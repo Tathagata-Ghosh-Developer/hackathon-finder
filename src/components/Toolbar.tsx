@@ -56,7 +56,7 @@ function chips(f: Filters, update: (p: Partial<Filters>) => void): Chip[] {
   if (f.jobs) out.push({ key: 'jobs', label: 'Internship or job offers', remove: () => update({ jobs: false }) });
   if (f.minPrize) out.push({ key: 'min', label: `Prize ≥ $${f.minPrize.toLocaleString('en')}`, remove: () => update({ minPrize: 0 }) });
   if (f.verified) out.push({ key: 'verified', label: 'Auto-checked', remove: () => update({ verified: false }) });
-  if (f.free) out.push({ key: 'free', label: 'Free entry', remove: () => update({ free: false }) });
+  if (f.free) out.push({ key: 'free', label: 'No fee mentioned', remove: () => update({ free: false }) });
   return out;
 }
 

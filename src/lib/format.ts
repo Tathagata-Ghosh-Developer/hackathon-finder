@@ -19,7 +19,7 @@ export const dateOnly = (iso: string) => !iso.includes('T') || /T00:00(:00(\.000
 export function shortDate(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
-  const thisYear = d.getFullYear() === new Date().getFullYear();
+  const thisYear = (dateOnly(iso) ? d.getUTCFullYear() : d.getFullYear()) === new Date().getFullYear();
   if (dateOnly(iso)) return thisYear ? dateFmtUtc.format(d) : dateYearFmtUtc.format(d);
   return thisYear ? dateFmt.format(d) : dateYearFmt.format(d);
 }
@@ -36,6 +36,19 @@ export function range(a?: string, b?: string): string {
     return from === to ? from : `${from} to ${to}`;
   }
   return shortDate(a ?? b);
+}
+
+/** True for a timed deadline that falls at 00:00 in the visitor's time zone. */
+const atLocalMidnight = (iso: string) => {
+  if (dateOnly(iso)) return false;
+  const d = new Date(iso);
+  return d.getHours() === 0 && d.getMinutes() === 0;
+};
+
+/** The calendar day to print for a deadline: one at local midnight prints as the day that is ending. */
+export function deadlineDay(iso?: string): string {
+  if (!iso) return '';
+  return atLocalMidnight(iso) ? shortDate(new Date(Date.parse(iso) - 60_000).toISOString()) : shortDate(iso);
 }
 
 export function deadlineOf(h: Hackathon): string | undefined {
@@ -61,20 +74,29 @@ export function daysLeft(iso?: string, now = Date.now()): number | undefined {
     const d = new Date(ms);
     return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY;
   };
-  const due = dateOnly(iso) ? Date.parse(iso.slice(0, 10)) / DAY : local(Date.parse(iso));
+  // A timed deadline at exactly midnight belongs to the day that is ending (minus 1 ms).
+  const due = dateOnly(iso) ? Date.parse(iso.slice(0, 10)) / DAY : local(Date.parse(iso) - 1);
   const days = Math.round(due - local(now));
   // A timed deadline that has passed is in the past even if it was earlier today.
   return !dateOnly(iso) && Date.parse(iso) < now ? Math.min(-1, days) : days;
 }
 
 /** "Closes in 3 days", "Ends today", "Starts in 2 weeks". */
+/** What the deadline is: the end of a live event, the close of registration, the start, or (with nothing else) the end. */
+export function deadlineVerb(h: Hackathon): 'Ends' | 'Closes' | 'Starts' {
+  if (h.status === 'ongoing') return 'Ends';
+  if (h.dates.registrationEnd) return 'Closes';
+  return h.dates.start ? 'Starts' : 'Ends';
+}
+
 export function countdown(h: Hackathon, now = Date.now()): { text: string; urgent: boolean } | undefined {
   const target = deadlineOf(h);
   const d = daysLeft(target, now);
   if (d === undefined) return undefined;
-  const verb = h.status === 'ongoing' ? 'Ends' : h.dates.registrationEnd ? 'Closes' : 'Starts';
+  const verb = deadlineVerb(h);
   // The date has passed where the visitor is, but the listing is still shown for later time zones.
   if (d < 0) return { text: h.status === 'ongoing' ? 'End date passed here' : 'Closing date passed here: check the page', urgent: true };
+  if (target && atLocalMidnight(target) && d <= 1) return { text: `${verb} at midnight ${d === 0 ? 'tonight' : 'tomorrow night'}`, urgent: true };
   const when = d === 0 ? 'today' : d === 1 ? 'tomorrow' : d < 15 ? `in ${d} days` : d < 60 ? `in ${Math.round(d / 7)} weeks` : `in ${Math.round(d / 30)} months`;
   return { text: `${verb} ${when}`, urgent: d <= 7 };
 }

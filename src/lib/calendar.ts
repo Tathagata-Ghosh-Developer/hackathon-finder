@@ -18,8 +18,15 @@ interface Slot {
 function eventSlot(h: Hackathon): Slot | undefined {
   const { start, end } = h.dates;
   if (!start) return undefined;
+  // Already running: the useful entry is when it ends, not a start long in the past.
+  if (end && Date.parse(start) < Date.now()) {
+    const title = `Ends: ${h.title}`;
+    if (dateOnly(end)) return { title, allDay: true, from: day(end), to: nextDay(end) };
+    return { title, allDay: false, from: stamp(new Date(Date.parse(end) - 15 * 60_000).toISOString()), to: stamp(end) };
+  }
   if (dateOnly(start) && (!end || dateOnly(end))) return { title: h.title, allDay: true, from: day(start), to: nextDay(end ?? start) };
-  const to = end && !dateOnly(end) ? end : new Date(Date.parse(start) + 3_600_000).toISOString();
+  // A timed start with a date-only end runs to the end of that day.
+  const to = !end ? new Date(Date.parse(start) + 3_600_000).toISOString() : dateOnly(end) ? new Date(Date.parse(end) + 86_400_000 - 60_000).toISOString() : end;
   return { title: h.title, allDay: false, from: stamp(start), to: stamp(to) };
 }
 

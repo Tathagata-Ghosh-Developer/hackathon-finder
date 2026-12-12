@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { IsoCube } from '../game/IsoCube.tsx';
 import { motionTokens, springs } from '../lib/motion-tokens.ts';
 import type { Hackathon } from '../../shared/types.ts';
-import { countdown, deadlineOf, prizeLine, range, shortDate } from '../lib/format.ts';
+import { countdown, deadlineDay, deadlineOf, prizeLine, range, shortDate } from '../lib/format.ts';
 import { AUDIENCE_LABEL, DOMAIN_LABEL, MODE_LABEL, SOURCE_LABEL, STATUS_LABEL } from '../lib/labels.ts';
 import { LEVEL, LEVEL_TONE, LOOT_COLOR, LOOT_LABEL, lootOf } from '../game/loot.ts';
 import { Icon } from './Icon.tsx';
@@ -34,9 +34,9 @@ export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
         </h3>
         <p className="row-org">
           {h.organizer && <span>{h.organizer}</span>}
-          <span className="muted">on {h.sources.map((s) => SOURCE_LABEL[s]).join(' + ')}</span>
+          <span className="muted">on {h.sources.map((s) => (s === 'curated' ? "the organiser's site" : SOURCE_LABEL[s])).join(' and ')}</span>
           {h.trust.level === 'verified' && (
-            <span className="verified" title="Dates published, organiser named and no entry fee, checked automatically. No person has reviewed it">
+            <span className="verified" title="Dates published, organiser named and no entry fee mentioned, checked automatically. No person has reviewed it.">
               <Icon name="check" size={14} />
               Auto-checked
             </span>
@@ -56,14 +56,22 @@ export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
               <span className={`status status-${h.status}`}>{STATUS_LABEL[h.status]}</span>
               {cd && (
                 <span className={cd.urgent ? 'urgent' : 'muted'}>
-                  {cd.text}, {shortDate(deadlineOf(h))}
+                  {deadlineDay(deadlineOf(h))} · {cd.text}
                 </span>
               )}
             </dd>
           </div>
           <div>
             <dt className="sr-only">Dates</dt>
-            <dd className="mono">{range(h.dates.start, h.dates.end) || range(h.dates.registrationStart, h.dates.registrationEnd)}</dd>
+            <dd className="mono">
+              {h.dates.start
+                ? range(h.dates.start, h.dates.end)
+                : h.dates.end
+                  ? `Ends ${shortDate(h.dates.end)}`
+                  : h.dates.registrationEnd
+                    ? `Registration ${range(h.dates.registrationStart, h.dates.registrationEnd)}`
+                    : ''}
+            </dd>
           </div>
           <div>
             <dt className="sr-only">Where</dt>

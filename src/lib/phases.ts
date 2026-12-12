@@ -69,19 +69,21 @@ export function routeOf(h: Hackathon, nowMs = Date.now()): Route | null {
   const inside = dated.filter(isEvent);
   const partsOfEvent = inside.length > 1;
   let rounds = partsOfEvent ? dated : dated.filter((r) => !isEvent(r));
-  let finaleName: string | undefined = partsOfEvent ? undefined : inside[0]?.name;
-  let finaleQuote: string | undefined = partsOfEvent ? undefined : inside[0]?.quote;
+  const eventLike = (n?: string) => !!n && /hack|build|final|challenge|competition|sprint|day|round|event|ideathon|summit/i.test(n);
+  let finaleName: string | undefined = partsOfEvent || !eventLike(inside[0]?.name) ? undefined : inside[0]?.name;
+  let finaleQuote: string | undefined = partsOfEvent || !eventLike(inside[0]?.name) ? undefined : inside[0]?.quote;
   if (partsOfEvent) finaleStart = NaN;
   const last = rounds[rounds.length - 1];
   if (last && /final/i.test(last.name)) {
     finaleName = last.name;
+    finaleQuote = last.quote;
     rounds = rounds.slice(0, -1);
-    if (!ok(finaleStart)) {
+    // A short event is the final itself; a long event window is the whole season, so the final keeps its own date.
+    if (!ok(finaleStart) || !shortEvent) {
       finaleStart = t(last.start ?? last.end);
-      finaleEnd = t(last.end ?? last.start);
+      finaleEnd = endOf(last.end ?? last.start);
       finaleFrom = last.start;
       finaleTo = last.end;
-      finaleQuote = last.quote;
     }
   }
   for (const r of rounds) {
@@ -91,7 +93,10 @@ export function routeOf(h: Hackathon, nowMs = Date.now()): Route | null {
   }
 
   if (ok(finaleStart)) {
-    const name = finaleName ?? (rounds.length ? 'Finale' : h.kind === 'ml-competition' ? 'Competition' : 'Hackathon');
+    // "Finale" only when no stage comes after the event; otherwise it is the hackathon itself.
+    const later = rounds.some((r) => t(r.start ?? r.end) > finaleStart);
+    const plain = h.kind === 'ml-competition' ? 'Competition' : 'Hackathon';
+    const name = finaleName ?? (rounds.length && !later ? 'Finale' : plain);
     phases.push({ kind: 'finale', name, start: finaleStart, end: Math.max(finaleEnd, finaleStart + DAY / 2), from: finaleFrom, to: finaleTo, quote: finaleQuote });
   }
 
@@ -127,7 +132,9 @@ export function routeOf(h: Hackathon, nowMs = Date.now()): Route | null {
 
 /** The stage a moment falls in; between stages it is the next one coming up, after the last it is null. */
 export function phaseAt(r: Route, ms: number): { phase: Phase | null; inside: boolean } {
-  const inside = [...r.phases].reverse().find((p) => ms >= p.start && ms <= p.end);
+  // While registration is open it is the stage that matters, even if a round has started alongside it.
+  const all = r.phases.filter((p) => ms >= p.start && ms <= p.end);
+  const inside = all.find((p) => p.kind === 'registration') ?? all[all.length - 1];
   if (inside) return { phase: inside, inside: true };
   return { phase: r.phases.find((p) => p.start > ms) ?? null, inside: false };
 }
@@ -159,7 +166,7 @@ export const MOOD_LINE: Record<Mood, string> = {
   sleepy: "Zzz, doors aren't open yet",
   happy: 'Registration is open, slide in',
   panic: 'Last call to register',
-  focused: 'Locked in for the next round',
+  focused: 'Locked in, heads down',
   hyped: 'Final boss is live',
   proud: "GG, that's a wrap",
 };

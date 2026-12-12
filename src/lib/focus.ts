@@ -18,6 +18,12 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
       const first = items[0];
       const last = items[items.length - 1];
       const inside = root.contains(document.activeElement);
+      // Focus on the panel itself (it takes focus when it opens): Tab goes to the first control, Shift+Tab to the last.
+      if (document.activeElement === root) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+        return;
+      }
       if (e.shiftKey && (document.activeElement === first || !inside)) {
         e.preventDefault();
         last.focus();

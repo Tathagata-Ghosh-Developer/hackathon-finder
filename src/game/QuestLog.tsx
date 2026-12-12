@@ -1,11 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFocusTrap } from '../lib/focus.ts';
 import { AnimatePresence, motion, Reorder, useReducedMotion } from 'motion/react';
 import { IsoCube } from './IsoCube.tsx';
 import { Mascot } from './Mascot.tsx';
 import { motionTokens } from '../lib/motion-tokens.ts';
 import { Icon } from '../components/Icon.tsx';
-import { daysLeft, shortDate } from '../lib/format.ts';
+import { dateOnly, daysLeft, deadlineDay } from '../lib/format.ts';
 import { LEVEL, LEVEL_TONE, LOOT_COLOR, LOOT_LABEL, rankOf, XP } from './loot.ts';
 import { ACHIEVEMENTS, reorderQuests, sortQuestsByDeadline, unlockedAchievements, useQuests, xpOf, type Quest } from './questLog.ts';
 
@@ -19,8 +19,10 @@ function questsIcs(quests: Quest[]): string {
       'BEGIN:VEVENT',
       `UID:${q.id}-quest@hackathon-finder`,
       `DTSTAMP:${now}`,
-      `DTSTART:${stamp(q.deadline)}`,
-      `DTEND:${stamp(q.deadline)}`,
+      // A date without a time is an all-day entry on that date; a timed deadline is a short slot ending at it.
+      ...(dateOnly(q.deadline)
+        ? [`DTSTART;VALUE=DATE:${q.deadline.slice(0, 10).replace(/-/g, '')}`, `DTEND;VALUE=DATE:${new Date(Date.parse(q.deadline.slice(0, 10)) + 86_400_000).toISOString().slice(0, 10).replace(/-/g, '')}`]
+        : [`DTSTART:${stamp(new Date(Date.parse(q.deadline) - 15 * 60_000).toISOString())}`, `DTEND:${stamp(q.deadline)}`]),
       `SUMMARY:Deadline: ${q.title.replace(/([,;])/g, '\\$1')}`,
       `URL:${q.url}`,
       'BEGIN:VALARM',
@@ -47,6 +49,16 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
   const xp = xpOf(quests);
   const { rank, into, need } = rankOf(xp);
   const unlocked = unlockedAchievements(quests);
+  // Achievements unlocked since the log was last opened pulse once when it opens; the rest stay still.
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!open) return;
+    const seen = new Set<string>(JSON.parse(localStorage.getItem('hf.ach.seen.v1') ?? '[]'));
+    setFresh(new Set([...unlocked].filter((id) => !seen.has(id))));
+    localStorage.setItem('hf.ach.seen.v1', JSON.stringify([...unlocked]));
+    // Only on opening: unlocks while open are announced by the toasts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useFocusTrap(panel, open);
   useEffect(() => {
@@ -111,8 +123,8 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
 
             <section className="ql-rank" aria-label="Your rank">
               <p className="ql-rank-line">
-                <span className="display">Explorer rank <span className="pixel">{rank}</span></span>
-                <span className="pixel muted">{xp.toLocaleString('en')} XP</span>
+                <span className="display">Explorer rank <span className="pixel num">{rank}</span></span>
+                <span className="pixel num muted">{xp.toLocaleString('en')} XP</span>
               </p>
               <div className="xpbar" role="progressbar" aria-valuemin={0} aria-valuemax={need} aria-valuenow={into} aria-label="Progress to the next rank">
                 <motion.span
@@ -147,6 +159,7 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
                         <Reorder.Item
                           key={q.id}
                           value={q.id}
+                          tabIndex={-1}
                           initial={{ opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
                           exit={{ opacity: 0, height: 0 }}
@@ -174,7 +187,7 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
                             <span className="pixel lvl-n">{LEVEL[q.tier].n}</span>
                             {q.deadline ? (
                               <span className={d !== undefined && d <= 3 ? 'urgent' : 'muted'}>
-                                {d !== undefined && d < 0 ? 'Deadline passed' : `Due ${shortDate(q.deadline)}`}
+                                {d !== undefined && d < 0 ? 'Deadline passed' : `Due ${deadlineDay(q.deadline)}`}
                               </span>
                             ) : (
                               <span className="muted">No deadline listed</span>
@@ -213,7 +226,13 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
                 {ACHIEVEMENTS.map((a) => {
                   const on = unlocked.has(a.id);
                   return (
-                    <motion.li key={a.id} className={on ? 'ach on' : 'ach'} initial={false} animate={on ? { scale: [1, 1.04, 1] } : {}} transition={{ duration: motionTokens.duration.slow, ease: motionTokens.easing.out }}>
+                    <motion.li
+                      key={a.id}
+                      className={on ? 'ach on' : 'ach'}
+                      initial={false}
+                      animate={fresh.has(a.id) ? (reduce ? { opacity: [0.4, 1] } : { scale: [1, 1.06, 1] }) : {}}
+                      transition={{ duration: motionTokens.duration.slow, ease: motionTokens.easing.out, delay: 0.25 }}
+                    >
                       <IsoCube tone={on ? 'gold' : 'slate'} size={14} tilt={false} />
                       <span className="ach-name">{a.name}</span>
                       <span className="ach-desc">{a.detail}</span>

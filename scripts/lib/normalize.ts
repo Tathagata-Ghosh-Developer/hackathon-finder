@@ -179,11 +179,13 @@ const PRIORITY: SourceId[] = [
 
 // The event's name without year, edition marks or a subtitle: "HackCrypt 2.0: Beyond the Red Line" and
 // "HackCrypt 2.0 – Beyond the Red Line 2027" share "hackcrypt20"; "TechFiesta'27" and "TechFiesta ’27" share "techfiesta".
-const titleKey = (t: string) =>
+export const titleKey = (t: string) =>
   t
     .toLowerCase()
-    .split(/\s[:|–—-]\s|:\s/)[0]
+    .split(/\s[:|–—@-]\s|:\s/)[0]
+    .replace(/\b20\d\d\s*[–—-]\s*\d{2,4}\b/g, ' ')
     .replace(/(^|\s)(20\d\d|['’‘]\d\d)(?=\s|$)/g, ' ')
+    .replace(/\s\d{1,2}\s*$/, ' ')
     .replace(/['’‘]\d\d\b/g, ' ')
     .replace(/\b(hackathon|hack|the|edition|season|online|virtual)\b/g, ' ')
     .replace(/[^a-z0-9]+/g, '')
@@ -217,6 +219,29 @@ function urlKey(url: string): string {
 const PLATFORM_ROOTS = /^(devpost\.com|unstop\.com|devfolio\.co|dorahacks\.io|ethglobal\.com|hackerearth\.com|kaggle\.com|hack2skill\.com|reskilll\.com|internshala\.com|mlh\.io|lu\.ma|luma\.com|forms\.gle|docs\.google\.com|bit\.ly|linktr\.ee)$/;
 const specific = (k: string) => !!k && !PLATFORM_ROOTS.test(k) && !/^(docs\.google\.com|forms\.gle)\//.test(k);
 
+/** Words too common in organiser names and titles to identify anything. */
+const GENERIC = new Set(
+  'the of and for in at by on a an university college institute institution school society club team department dept indian india national international global foundation association group community hack hackathon hackathons challenge competition edition season online virtual summit fest tech technology technologies ai'.split(' '),
+);
+const words = (s?: string) => (s?.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 2 && !GENERIC.has(w));
+
+/** Organiser's first distinctive word + end day + prize: the same competition listed under two titles. */
+function sponsorKey(h: Hackathon): string | undefined {
+  const org = words(h.organizer)[0];
+  const end = h.dates.end?.slice(0, 10);
+  const usd = h.prize.usd ?? 0;
+  return org && end && usd >= 1000 ? `${org}|${end}|${Math.round(usd)}` : undefined;
+}
+
+/** The two titles must also share at least two distinctive words ("agent", "physical", "engineering"). */
+function titlesOverlap(a: Hackathon, b: Hackathon): boolean {
+  const wa = new Set(words(a.title).map((w) => w.slice(0, 6)));
+  return words(b.title).filter((w) => wa.has(w.slice(0, 6))).length >= 2;
+}
+
+/** Merges made by the organiser rule, printed by collect.ts so each one can be checked. */
+export const sponsorMerges: string[] = [];
+
 function merge(twin: Hackathon, h: Hackathon) {
   twin.sources = [...new Set([...twin.sources, h.source])];
   twin.description ??= h.description;
@@ -239,6 +264,7 @@ export function dedupe(items: Hackathon[]): Hackathon[] {
   const groups = new Map<string, Hackathon[]>();
   // A page shared by two sources is the same event even when the titles differ ("Codegeist 2026" and its full tagline).
   const byPage = new Map<string, Hackathon>();
+  const bySponsor = new Map<string, Hackathon>();
   const remember = (h: Hackathon) => {
     for (const k of [urlKey(h.url), urlKey(h.registrationUrl)]) if (specific(k) && !byPage.has(k)) byPage.set(k, h);
   };
@@ -251,6 +277,15 @@ export function dedupe(items: Hackathon[]): Hackathon[] {
       merge(samePage, h);
       continue;
     }
+    // Same organiser, same end day and the same prize: one competition listed under two names.
+    const sig = sponsorKey(h);
+    const sameSponsor = sig ? bySponsor.get(sig) : undefined;
+    if (sameSponsor && sameSponsor.source !== h.source && titlesOverlap(sameSponsor, h)) {
+      sponsorMerges.push(`${sameSponsor.id} "${sameSponsor.title}" + ${h.id} "${h.title}"`);
+      merge(sameSponsor, h);
+      continue;
+    }
+    if (sig) bySponsor.set(sig, h);
     const key = titleKey(h.title);
     if (key.length < 4) {
       out.push(h);

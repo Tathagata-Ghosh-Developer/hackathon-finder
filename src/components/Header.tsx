@@ -45,20 +45,39 @@ export function Header({
 
   useEffect(() => setText(q), [q]);
 
+  // Debounce on the text alone; the latest callback is read from a ref so a new function never re-arms the timer.
+  const searchRef = useRef(onSearch);
+  searchRef.current = onSearch;
   useEffect(() => {
-    const t = setTimeout(() => onSearch(text.trim()), 160);
+    const t = setTimeout(() => searchRef.current(text.trim()), 160);
     return () => clearTimeout(t);
-  }, [text, onSearch]);
+  }, [text]);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    const root = document.documentElement;
+    if (root.dataset.theme && root.dataset.theme !== theme) {
+      root.dataset.themeSwitching = '';
+      requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.themeSwitching));
+    }
+    root.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0d0e12' : '#f3f3f0');
   }, [theme]);
 
-  // "/" focuses search, as on most developer sites.
+  // With no saved choice, follow the device when its light or dark setting changes.
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: light)');
+    const on = () => {
+      if (!localStorage.getItem('theme')) setTheme(mq.matches ? 'light' : 'dark');
+    };
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+
+  // "/" focuses search, as on most developer sites, unless a panel or sheet is open over the page.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== '/' || e.metaKey || e.ctrlKey) return;
+      if (document.querySelector('dialog[open], .filters-open, .questlog')) return;
       const el = document.activeElement;
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return;
       e.preventDefault();

@@ -43,7 +43,7 @@ export function AchievementToasts() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       <AnimatePresence>
-        {items.map((t) => (
+        {items.map((t, i) => (
           <motion.div
             key={t.key}
             className="toast-ach"
@@ -51,7 +51,12 @@ export function AchievementToasts() {
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: motionTokens.distance.lg, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, transition: { duration: motionTokens.duration.fast } }}
-            transition={springs.reward}
+            // Position springs; opacity fades plainly so it never dips. Toasts from one action arrive a beat apart.
+            transition={{
+              ...springs.reward,
+              opacity: { duration: motionTokens.duration.fast, ease: motionTokens.easing.out },
+              delay: Math.min(i, 3) * motionTokens.stagger.normal,
+            }}
           >
             {t.kind === 'accepted' ? (
               <>

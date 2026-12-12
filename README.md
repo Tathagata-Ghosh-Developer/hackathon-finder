@@ -6,7 +6,7 @@ Open and upcoming hackathons from around the world in one place, with a map, fil
 
 - Collects listings from the public pages of Devpost, MLH, Unstop, Devfolio, DoraHacks, ETHGlobal, HackerEarth, Kaggle, Hack2skill, Reskilll, HackIndia, Internshala, AllHackathons, Open Hackathons and Smart India Hackathon, plus a hand-checked list of flagship events taken from their official sites.
 - Drops closed events and listings whose page is gone (404 or a dead domain), merges the same event when it appears on several platforms, and removes listings with scam signals such as guaranteed-job promises, pay-to-register wording or requests for bank details.
-- Labels every event by who can join (high school, Bachelor's, Master's, PhD, working professionals), format (online, in person, hybrid), region and country, prizes (cash, swag, internship or job offers, prize pool in USD), level (beginner, intermediate, advanced, specialised), domain and type.
+- Labels every event by who can join (high school, Bachelor's, Master's, PhD, working professionals), format (online, in person, hybrid), region and country, prizes (cash, swag, internship or job offers, prize pool in USD), level (beginner, intermediate, advanced, specialist), domain and type.
 - Shows each event's quest route: registration, the rounds the listing states with dates, and the finale on one track, with Dash, a pixel dinosaur, running to today's position. Dash's face changes with the stage: sleepy before registration opens, happy while it is open, panicked in the last three days, focused during rounds, hyped at the finale, proud once it is over.
 - Shows eligibility, prizes, team size and fee, with add-to-calendar and share links. Every filter combination is a shareable URL.
 

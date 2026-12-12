@@ -227,11 +227,11 @@ export function FilterPanel({ items, filters: f, index, now, update, reset, open
           <legend>Checks</legend>
           <label className="toggle">
             <input type="checkbox" checked={f.verified} onChange={(e) => update({ verified: e.target.checked })} />
-            <span>Auto-checked: dates, organiser and no fee</span>
+            <span>Auto-checked: dates, organiser, no fee mentioned</span>
           </label>
           <label className="toggle">
             <input type="checkbox" checked={f.free} onChange={(e) => update({ free: e.target.checked })} />
-            <span>No entry fee</span>
+            <span>No entry fee mentioned</span>
           </label>
         </fieldset>
 

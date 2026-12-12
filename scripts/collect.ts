@@ -8,7 +8,7 @@ import { attachPastEditions } from './lib/past.ts';
 import { checkLinks } from './lib/linkcheck.ts';
 import { loadFx } from './lib/fx.ts';
 import { continentOf, countryName, geocode, geoStats, saveGeoCache } from './lib/geo.ts';
-import { dedupe, fullText, normalize, statusOf, type Dropped } from './lib/normalize.ts';
+import { dedupe, fullText, normalize, sponsorMerges, statusOf, type Dropped } from './lib/normalize.ts';
 import { validateItem } from './lib/validate.ts';
 
 const OUT_DIR = 'public/data';
@@ -85,6 +85,7 @@ if (only.length) {
 }
 
 let items = dedupe(collected.filter((h) => h.status !== 'closed'));
+for (const m of sponsorMerges) console.log(`merged by organiser, end date and prize: ${m}`);
 
 // Keep first-seen dates stable across runs.
 for (const h of items) {

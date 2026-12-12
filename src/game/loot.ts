@@ -7,14 +7,14 @@ export const LOOT_LABEL: Record<Loot, string> = {
   gold: 'Gold loot',
   silver: 'Silver loot',
   bronze: 'Bronze loot',
-  none: 'No cash prize',
+  none: 'No cash prize stated',
 };
 
 export const LOOT_RANGE: Record<Loot, string> = {
   gold: '$25k and above',
   silver: '$5k to $25k',
   bronze: 'under $5k',
-  none: 'swag, credits or none',
+  none: 'swag, credits or not stated',
 };
 
 /** sRGB hex; also used as 3D material colours. */

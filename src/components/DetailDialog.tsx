@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useReturnFocus } from '../lib/focus.ts';
 import type { Hackathon } from '../../shared/types.ts';
 import { downloadIcs, googleCalendarUrl } from '../lib/calendar.ts';
-import { countdown, dateOnly, daysLeft, deadlineMs, deadlineOf, devpostDates, devpostPrize, hostOf, longDate, money, shortDate } from '../lib/format.ts';
+import { countdown, dateOnly, daysLeft, deadlineMs, deadlineOf, deadlineVerb, devpostDates, devpostPrize, hostOf, longDate, money, shortDate } from '../lib/format.ts';
 import { motion } from 'motion/react';
 import { Countdown } from '../game/Countdown.tsx';
 import { IsoCube } from '../game/IsoCube.tsx';
@@ -52,6 +52,7 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
 
   const cd = countdown(h);
   const deadline = deadlineOf(h);
+  const verb = deadlineVerb(h);
   const reportUrl = `https://github.com/Tathagata-Ghosh-Developer/hackathon-finder/issues/new?${new URLSearchParams({
     title: `Listing problem: ${h.title}`,
     body: `Listing: ${h.title}\nID: ${h.id}\nSource page: ${h.url}\n\nWhat is wrong (fake, closed, wrong dates, wrong prize, fee not shown...):\n`,
@@ -92,7 +93,7 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
           <Logo h={h} size={56} />
           <div>
             <h2 id="detail-title">{h.title}</h2>
-            {h.organizer && <p className="muted">by {h.organizer}</p>}
+            {h.organizer && <p className="muted detail-org">by {h.organizer}</p>}
             <p className="detail-status">
               <span className={`status status-${h.status}`}>{STATUS_LABEL[h.status]}</span>
               {cd && <span className={cd.urgent ? 'urgent' : 'muted'}>{cd.text}</span>}
@@ -137,6 +138,16 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
             {copied ? 'Link copied' : 'Share link'}
           </button>
         </div>
+
+        {/* The route comes first after the actions, so Dash's run is in view when the panel opens. */}
+        {routeOf(h) ? (
+          <section className="detail-sec" aria-labelledby="route-title">
+            <h3 id="route-title">Quest route</h3>
+            <QuestRoute h={h} full />
+          </section>
+        ) : (
+          <Timeline h={h} />
+        )}
 
         {h.ai && (
           <section className="detail-sec ai-notes" aria-labelledby="ai-title">
@@ -210,24 +221,43 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
 
         {deadline && deadlineMs(deadline) > Date.now() && (
           <section className="detail-sec" aria-label="Time left">
-            <h3>{h.status === 'ongoing' ? 'Time until it ends' : 'Time left to register'}</h3>
+            <h3>{verb === 'Closes' ? 'Time left to register' : verb === 'Starts' ? 'Time until it starts' : 'Time until it ends'}</h3>
             {dateOnly(deadline) ? (
-              // No time given: a ticking timer would guess one. Say the date and advise the safe reading.
-              <p className="deadline-when">
-                {longDate(deadline)}. {cd?.text}. The listing gives a date but no time,{' '}
-                {daysLeft(deadline) === 0 ? 'so register as early today as you can.' : 'so to be safe finish before this date starts where you are.'}
-              </p>
+              // No time given: a ticking timer would guess one. Say the date plainly, then the safe reading.
+              <>
+                <p className={cd?.urgent ? 'deadline-date urgent' : 'deadline-date'}>
+                  {longDate(deadline)} · {cd?.text}
+                </p>
+                <p className="deadline-when">
+                  {(() => {
+                    const d = daysLeft(deadline) ?? 0;
+                    const act = verb === 'Closes' ? 'register' : verb === 'Starts' ? 'be ready' : 'submit';
+                    if (d < 0) return 'The listing gives a date but no time, and that date has passed where you are. Check the event page before you rely on it.';
+                    if (d === 0) return `The listing gives a date but no time, so ${act === 'be ready' ? 'be ready early today' : `${act} as early today as you can`}.`;
+                    return `The listing gives a date but no time, so to be safe, ${act} by the end of the day before.`;
+                  })()}
+                </p>
+              </>
             ) : (
               <>
                 <div className={cd?.urgent ? 'countdown-wrap urgent' : 'countdown-wrap'}>
-                  <Countdown to={deadline} label={h.status === 'ongoing' ? `Time until ${h.title} ends` : `Time left to register for ${h.title}`} />
+                  <Countdown to={deadline} label={verb === 'Closes' ? `Time left to register for ${h.title}` : verb === 'Starts' ? `Time until ${h.title} starts` : `Time until ${h.title} ends`} />
                 </div>
                 <p className="deadline-when">{longDate(deadline)} (your local time)</p>
               </>
             )}
             {cd?.urgent && (
               <div className="cameo">
-                <Clutch size={52} say={h.status === 'ongoing' ? 'Final week, no cap' : 'Entries close this week'} />
+                <Clutch
+                  size={52}
+                  say={(() => {
+                    const d = daysLeft(deadline) ?? 7;
+                    if (d < 0) return 'Check the page, quick';
+                    if (verb === 'Ends') return d <= 1 ? 'Final stretch, ship it' : 'Final week, keep shipping';
+                    if (verb === 'Starts') return d <= 1 ? 'Kickoff is close' : 'Kickoff this week';
+                    return d === 0 ? 'Entries close today' : d === 1 ? 'Entries close tomorrow' : 'Entries close this week';
+                  })()}
+                />
               </div>
             )}
           </section>
@@ -241,14 +271,6 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
           </div>
         )}
 
-        {routeOf(h) ? (
-          <section className="detail-sec" aria-labelledby="route-title">
-            <h3 id="route-title">Quest route</h3>
-            <QuestRoute h={h} full />
-          </section>
-        ) : (
-          <Timeline h={h} />
-        )}
 
         <dl className="facts">
           <Fact label="Format">{MODE_LABEL[h.mode]}{h.mode !== 'online' && where ? ` · ${where}` : ''}</Fact>
@@ -266,7 +288,7 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
           </Fact>
           {lootOf(h) === 'gold' && (
             <div className="fact cameo-fact">
-              <Gob size={48} say="W prize pool" />
+              <Gob size={48} say="Gold loot spotted" />
             </div>
           )}
           <Fact label="Loot">

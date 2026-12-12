@@ -72,7 +72,7 @@ export function Hero({ items, meta, focus, onOpen, onBrowse, onQuestLog, questCo
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.05 });
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.2, rootMargin: '-64px 0px 0px 0px' });
     io.observe(el);
     const mq = matchMedia('(max-width: 900px), (pointer: coarse)');
     const onMq = () => setCompact(mq.matches);
@@ -93,7 +93,9 @@ export function Hero({ items, meta, focus, onOpen, onBrowse, onQuestLog, questCo
     return { pot, countries, soon, loot, top };
   }, [items]);
 
-  const platforms = meta.sources.filter((s) => s.count > 0).length;
+  // Organisers' own sites are counted separately from platforms.
+  const platforms = meta.sources.filter((s) => s.count > 0 && s.source !== 'curated').length;
+  const ownSites = meta.sources.some((s) => s.source === 'curated' && s.count > 0);
 
   return (
     <section className="hero" aria-labelledby="hero-title">
@@ -102,7 +104,8 @@ export function Hero({ items, meta, focus, onOpen, onBrowse, onQuestLog, questCo
           Hackathons you can still enter, <em>played like a quest</em>
         </h1>
         <p className="lede">
-          {plural(items.length, 'open quest')} from {plural(platforms, 'platform')}, each with its level, its loot and its deadline.
+          {plural(items.length, 'open quest')} from {plural(platforms, 'platform')}
+          {ownSites ? " and organisers' own sites" : ''}, each with its level, its loot and its deadline.
           Accept a quest to track it and earn XP. Refreshed nightly; last update {ago(meta.generatedAt)}.
         </p>
 

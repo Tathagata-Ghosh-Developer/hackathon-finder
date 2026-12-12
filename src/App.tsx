@@ -61,6 +61,7 @@ export function App() {
     const onPop = () => {
       const id = readUrl().id;
       setOpenId(id);
+      if (!history.state?.questlog) setLogOpen(false);
       history.replaceState(history.state, '', urlOf(current.current.filters, current.current.view, id));
     };
     addEventListener('popstate', onPop);
@@ -88,7 +89,22 @@ export function App() {
   }, []);
   const open = useCallback((h: Hackathon) => openDetail(h.id), [openDetail]);
   const openItem = openId ? items.find((h) => h.id === openId) : undefined;
-  const update = useCallback((patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch })), []);
+  // Returns the same object when nothing changed, so a no-op update never re-renders the app.
+  const update = useCallback(
+    (patch: Partial<Filters>) =>
+      setFilters((f) => ((Object.keys(patch) as (keyof Filters)[]).every((k) => Object.is(f[k], patch[k])) ? f : { ...f, ...patch })),
+    [],
+  );
+  const onSearch = useCallback((q: string) => update({ q }), [update]);
+  // The quest log gets its own history entry too, so Back on a phone closes it instead of leaving the site.
+  const openLog = useCallback(() => {
+    if (!history.state?.questlog) history.pushState({ ...history.state, questlog: true }, '', location.href);
+    setLogOpen(true);
+  }, []);
+  const closeLog = useCallback(() => {
+    if (history.state?.questlog) history.back();
+    else setLogOpen(false);
+  }, []);
   const reset = useCallback(() => setFilters((f) => ({ ...EMPTY, sort: f.sort })), []);
 
   const closeFilters = useCallback(() => setFiltersOpen(false), []);
@@ -110,9 +126,9 @@ export function App() {
       <a className="skip" href="#results">Skip to results</a>
       <Header
         q={filters.q}
-        onSearch={(q) => update({ q })}
+        onSearch={onSearch}
         onSources={() => setSourcesOpen(true)}
-        onQuestLog={() => setLogOpen(true)}
+        onQuestLog={openLog}
         updated={data.phase === 'ready' ? data.meta.generatedAt : undefined}
       />
 
@@ -123,7 +139,7 @@ export function App() {
           focus={focus}
           onOpen={open}
           onBrowse={browse}
-          onQuestLog={() => setLogOpen(true)}
+          onQuestLog={openLog}
           questCount={quests.length}
         />
       )}
@@ -169,12 +185,21 @@ export function App() {
               {results.length === 0 ? (
                 <div className="empty">
                   <div className="cameo">
-                    <Mascot size={64} say="Zero matches. Drop a filter" />
+                    <Mascot size={64} say={filters.q ? 'Zero matches. Try fewer words' : 'Zero matches. Drop a filter'} />
                   </div>
-                  <h2>No hackathons match all of these filters</h2>
-                  <p>Remove a filter or two. Picking a region hides online events, since they have no location.</p>
+                  {filters.q ? (
+                    <>
+                      <h2>No hackathons match "{filters.q}"</h2>
+                      <p>Check the spelling or search fewer words.</p>
+                    </>
+                  ) : (
+                    <>
+                      <h2>No hackathons match all of these filters</h2>
+                      <p>Remove a filter or two. Picking a region hides online events, since they have no location.</p>
+                    </>
+                  )}
                   <button className="btn" onClick={reset}>
-                    Clear filters
+                    {filters.q ? 'Clear search and filters' : 'Clear filters'}
                   </button>
                 </div>
               ) : view === 'map' ? (
@@ -222,10 +247,14 @@ export function App() {
       )}
       <QuestLog
         open={logOpen}
-        onClose={() => setLogOpen(false)}
+        onClose={closeLog}
         onOpenId={(id) => {
+          // Swap the quest log's history entry for the detail panel's, so one Back closes the panel.
           setLogOpen(false);
-          openDetail(id);
+          if (history.state?.questlog) {
+            history.replaceState({ ...history.state, questlog: false, detail: id }, '', location.href);
+            setOpenId(id);
+          } else openDetail(id);
         }}
         onRemove={(id) => {
           const h = items.find((x) => x.id === id);

@@ -653,6 +653,7 @@ details.fnote dd {
   gap: 6px;
   height: 38px;
   padding: 0 12px;
+  white-space: nowrap;
   border: 0;
   background: var(--raised);
   font-size: 13.5px;
@@ -1435,7 +1436,7 @@ dialog.detail::backdrop {
 
   .filters-inner {
     min-height: 100%;
-    padding: 0 var(--gap) 96px;
+    padding: 0 var(--gap);
   }
 
   .filters-head {
@@ -1450,12 +1451,12 @@ dialog.detail::backdrop {
     display: inline-grid;
   }
 
+  /* Sticky, not fixed: the sheet's 3D transform would make a fixed footer scroll with the list. */
   .filters-foot {
     display: block;
-    position: fixed;
-    left: 0;
-    right: 0;
+    position: sticky;
     bottom: 0;
+    margin: 22px calc(-1 * var(--gap)) 0;
     padding: 12px var(--gap) max(12px, env(safe-area-inset-bottom));
     background: var(--bg);
     border-top: 1px solid var(--line);
@@ -2019,6 +2020,7 @@ dialog.detail::backdrop {
 
 .ach {
   display: grid;
+  align-content: start;
   gap: 2px;
   padding: 10px 12px;
   border: 1px dashed var(--line-2);
@@ -2492,14 +2494,24 @@ dialog.detail::backdrop {
 
 .seg button[aria-pressed='true'] {
   background: transparent;
-  color: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
 }
 
+/* A gold tint, not an ink fill: labels keep one colour, so neither disappears while the pill slides. */
 .seg-pill {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--ink);
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Theme switch: every colour changes in the same frame. */
+[data-theme-switching] *,
+[data-theme-switching] *::before,
+[data-theme-switching] *::after {
+  transition: none !important;
 }
 
 /* globe controls */
@@ -2608,6 +2620,19 @@ dialog.detail::backdrop {
 .lvl-n {
   font-size: 11px;
   color: var(--ink);
+}
+
+/* Silkscreen's 2 and 5 read as Z and S, so numbers use the text face; the pixel font stays on word labels. */
+.pixel.lb-lvl,
+.pixel.lb-rank,
+.pixel.lvl-n,
+.pixel.cd-value,
+.pixel.num,
+.rank-chip .pixel {
+  font-family: var(--sans);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
 }
 
 .row {
@@ -2851,8 +2876,21 @@ dialog.detail::backdrop {
 /* ---------- quest route: a hackathon's stages on one track, Dash runs to today ---------- */
 .qr {
   display: grid;
-  gap: 6px;
-  margin-top: 12px;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+/* Wide screens: the list-row caption sits beside its track, so each row is shorter. */
+@media (min-width: 1024px) {
+  .qr:not(.qr-full) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 210px);
+    align-items: end;
+    column-gap: 18px;
+  }
+
+  .qr:not(.qr-full) .qr-cap {
+    padding-bottom: 2px;
+  }
 }
 
 .qr-track {
@@ -2971,16 +3009,16 @@ dialog.detail::backdrop {
 }
 
 /* Idle moves play a few times in the detail panel only; list rows keep a still face, so the page can rest. */
-.qr-full[data-mood='panic'] .dash:not(.is-running) svg {
+.qr-full[data-done][data-mood='panic'] .dash:not(.is-running) svg {
   animation: dash-shake 0.32s steps(2) 4;
 }
 
-.qr-full[data-mood='hyped'] .dash:not(.is-running) svg {
+.qr-full[data-done][data-mood='hyped'] .dash:not(.is-running) svg {
   animation: dash-bounce 0.7s var(--ease-out) 3;
 }
 
-.qr-full[data-mood='happy'] .dash:not(.is-running) svg,
-.qr-full[data-mood='focused'] .dash:not(.is-running) svg {
+.qr-full[data-done][data-mood='happy'] .dash:not(.is-running) svg,
+.qr-full[data-done][data-mood='focused'] .dash:not(.is-running) svg {
   animation: dash-breathe 2.4s steps(2) 2;
 }
 
@@ -3128,10 +3166,8 @@ dialog.detail::backdrop {
   scroll-margin-top: calc(var(--top-h) + var(--bar-h, 80px));
 }
 
-@media (max-width: 720px) {
-  .hero-bit {
-    flex-basis: 100%;
-  }
+.hero-bit {
+  flex-basis: 100%;
 }
 
 /* Phones: the detail panel is full screen and long, so its header with the close button stays in reach. */
@@ -3141,8 +3177,43 @@ dialog.detail::backdrop {
     top: 0;
     z-index: 2;
     margin: -22px calc(-1 * clamp(18px, 4vw, 28px)) 0;
-    padding: 14px clamp(18px, 4vw, 28px) 12px;
+    padding: 10px clamp(18px, 4vw, 28px) 10px;
     background: var(--bg);
     border-bottom: 1px solid var(--line);
   }
+
+  .detail-head h2 {
+    font-size: 18px;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .detail-head .detail-org {
+    display: none;
+  }
+
+  .detail-sec {
+    scroll-margin-top: 110px;
+  }
+}
+
+@media (max-width: 360px) {
+  .seg button {
+    padding: 0 8px;
+  }
+}
+
+/* Date-only deadlines: the date is the headline, the caveat sits under it. */
+.deadline-date {
+  margin: 4px 0 2px;
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.deadline-date.urgent {
+  color: var(--soon);
 }

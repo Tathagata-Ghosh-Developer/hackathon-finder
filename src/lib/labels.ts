@@ -88,7 +88,7 @@ export const TRUST_CHECK_LABEL: Record<string, string> = {
   'dates-published': 'Dates are published and consistent',
   'organizer-named': 'Organiser is named',
   'organizer-verified': 'Organiser is verified by the platform',
-  'no-entry-fee': 'No entry fee',
+  'no-entry-fee': 'No entry fee mentioned in the listing',
   'multi-source': 'Confirmed on more than one platform',
   'community-confirmed': 'Visitors who rated it say it is genuine',
   'link-ok': 'Registration page answered when last checked',
