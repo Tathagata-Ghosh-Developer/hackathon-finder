@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { motionTokens } from '../lib/motion-tokens.ts';
 import { fetchFeedback, loadTurnstile, submitRating, TURNSTILE_SITE_KEY, useSummary, type Feedback } from '../game/ratings.ts';
 import { shortDate } from '../lib/format.ts';
+import { useTheme } from '../lib/theme.ts';
 
 function Star({ filled }: { filled: number }) {
   // filled: 0, 0.5 or 1
@@ -68,6 +69,7 @@ export function Ratings({ id }: { id: string }) {
   const [state, setState] = useState<{ phase: 'idle' | 'sending' | 'done' | 'error'; message?: string }>({ phase: 'idle' });
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
+  const theme = useTheme();
 
   useEffect(() => {
     fetchFeedback(id).then(setFeedback, () => setFeedback([]));
@@ -80,7 +82,7 @@ export function Ratings({ id }: { id: string }) {
         if (cancelled || !box.current || widget.current) return;
         widget.current = t.render(box.current, {
           sitekey: TURNSTILE_SITE_KEY,
-          theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
+          theme,
           // The flexible widget needs 300px; narrower panels (320px phones) get the compact one.
           size: box.current.clientWidth < 300 ? 'compact' : 'flexible',
           callback: (tok: string) => setToken(tok),
@@ -92,8 +94,10 @@ export function Ratings({ id }: { id: string }) {
       cancelled = true;
       if (widget.current) window.turnstile?.remove(widget.current);
       widget.current = null;
+      setToken('');
     };
-  }, []);
+    // A theme change re-draws the human check in the new colours; the visitor passes it again.
+  }, [theme]);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();

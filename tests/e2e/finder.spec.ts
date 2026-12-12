@@ -116,6 +116,26 @@ test.describe('Quest board', () => {
     await page.getByRole('button', { name: 'Switch to dark theme' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
+
+  test('the theme toggle repaints every surface, the hero, globe stage and map included', async ({ page }) => {
+    test.setTimeout(90_000); // two basemap loads in software WebGL
+    await finder.goto();
+    const bg = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    const darkHero = await bg('.hero');
+    const darkStage = await bg('.hero-stage');
+    await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(await bg('.hero')).not.toBe(darkHero);
+    expect(await bg('.hero-stage')).not.toBe(darkStage);
+    expect(await bg('.hero')).toBe(await bg('body'));
+    // The map loads the basemap for the current theme and swaps it on the next toggle.
+    const styles: string[] = [];
+    page.on('request', (r) => r.url().includes('style.json') && styles.push(r.url().split('/maps/')[1]?.split('/')[0] ?? ''));
+    await page.getByRole('group', { name: 'View' }).getByRole('button', { name: /Map/ }).click();
+    await expect.poll(() => styles, { timeout: 40_000 }).toContain('dataviz');
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await expect.poll(() => styles, { timeout: 40_000 }).toContain('dataviz-dark');
+  });
 });
 
 test.describe('Phone @phone', () => {

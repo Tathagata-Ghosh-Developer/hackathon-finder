@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { currentTheme, useTheme } from '../lib/theme.ts';
 import L from '../lib/leaflet.ts';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster';
@@ -23,15 +24,16 @@ export default function MapView({ items, onOpen }: { items: Hackathon[]; onOpen:
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.MarkerClusterGroup | null>(null);
   const byId = useRef(new Map<string, Hackathon>());
+  const tiles = useRef<L.TileLayer | null>(null);
+  const theme = useTheme();
 
   const placed = useMemo(() => items.filter((h) => h.mode !== 'online' && h.location?.lat !== undefined), [items]);
   const online = items.length - placed.length;
 
   useEffect(() => {
     if (!el.current || map.current) return;
-    const dark = document.documentElement.dataset.theme === 'dark';
     const m = L.map(el.current, { worldCopyJump: true, minZoom: 2, zoomControl: true }).setView([20, 15], 2);
-    L.tileLayer(dark ? TILES.dark : TILES.light, {
+    tiles.current = L.tileLayer(currentTheme() === 'dark' ? TILES.dark : TILES.light, {
       subdomains: 'abcd',
       maxZoom: 18,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
@@ -54,6 +56,11 @@ export default function MapView({ items, onOpen }: { items: Hackathon[]; onOpen:
       map.current = null;
     };
   }, [onOpen]);
+
+  // Follow the theme toggle without rebuilding the map.
+  useEffect(() => {
+    tiles.current?.setUrl(theme === 'dark' ? TILES.dark : TILES.light);
+  }, [theme]);
 
   useEffect(() => {
     const group = layer.current;

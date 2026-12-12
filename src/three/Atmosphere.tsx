@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 
 /** A soft rim of light around the globe: a back-facing shell whose alpha rises toward its silhouette. */
-export function Atmosphere({ color, radius = 1.14, strength = 0.55 }: { color: string; radius?: number; strength?: number }) {
+// Additive glow suits a dark sky; on a light page it would wash out to white, so the light theme blends normally.
+export function Atmosphere({ color, radius = 1.14, strength = 0.55, additive = true }: { color: string; radius?: number; strength?: number; additive?: boolean }) {
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -34,9 +35,9 @@ export function Atmosphere({ color, radius = 1.14, strength = 0.55 }: { color: s
         side: THREE.BackSide,
         transparent: true,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       }),
-    [color, strength],
+    [color, strength, additive],
   );
 
   return (

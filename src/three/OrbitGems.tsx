@@ -8,7 +8,7 @@ import type { PickHandlers } from './Beacons.tsx';
 const RING = 1.62;
 
 /** Online hackathons have no place on the map, so they orbit the globe as cut gems on a tilted ring. */
-export function OrbitGems({ items, spin, onHover, onPick }: { items: Hackathon[]; spin: boolean } & PickHandlers) {
+export function OrbitGems({ items, spin, ring: ringStyle = { color: '#e3b55c', opacity: 0.16 }, onHover, onPick }: { items: Hackathon[]; spin: boolean; ring?: { color: string; opacity: number } } & PickHandlers) {
   const gems = useRef<THREE.InstancedMesh>(null);
   const ring = useRef<THREE.Group>(null);
   const hovered = useRef(-1);
@@ -67,7 +67,7 @@ export function OrbitGems({ items, spin, onHover, onPick }: { items: Hackathon[]
   return (
     <group rotation={[0.38, 0, -0.16]}>
       <lineLoop geometry={ringLine}>
-        <lineBasicMaterial color="#e3b55c" transparent opacity={0.16} />
+        <lineBasicMaterial color={ringStyle.color} transparent opacity={ringStyle.opacity} />
       </lineLoop>
       <group ref={ring}>
         <instancedMesh

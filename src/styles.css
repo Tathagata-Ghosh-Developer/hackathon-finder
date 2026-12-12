@@ -1,6 +1,7 @@
 /* Hackathon Finder: one stylesheet, tokens first. Light and dark themes share every rule. */
 
-/* Tokens from the design suite (design.html), "Arcade quest". Dark is the default world; light is the paper variant. */
+/* Tokens from the design suite (design.html), "Arcade quest". Dark is the default world; light is the paper variant.
+   Every surface, the hero and its globe included, follows the visitor's choice. */
 :root {
   --bg: #f3f3f0;
   --panel: #fafaf8;
@@ -13,7 +14,7 @@
   --accent: #8a5a12;
   --accent-ink: #ffffff;
   --accent-tint: #f3e6cc;
-  --gold: #9a6510;
+  --gold: #8a5a12;
   --mint: #1f7a52;
   --cobalt: #3557c9;
   --ember: #c2410c;
@@ -29,6 +30,7 @@
   --ink-3: #2a2e38;
   --ink-4: #3a3f4b;
   --scrim: rgb(13 14 18 / 0.45);
+  --stage: #f3f3f0;
   --shadow: 0 1px 2px rgb(13 14 18 / 0.06), 0 12px 28px -12px rgb(13 14 18 / 0.22);
 
   --sans: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
@@ -44,8 +46,7 @@
   color-scheme: light;
 }
 
-[data-theme='dark'],
-.hero {
+[data-theme='dark'] {
   --bg: #0d0e12;
   --panel: #14161b;
   --raised: #1b1e25;
@@ -71,6 +72,7 @@
   --ink-3: #2a2e38;
   --ink-4: #3a3f4b;
   --scrim: rgb(0 0 0 / 0.62);
+  --stage: #0d0e12;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -12px rgb(0 0 0 / 0.7);
   color-scheme: dark;
 }
@@ -1666,7 +1668,7 @@ dialog.detail::backdrop {
   align-self: start;
   height: calc(100svh - var(--top-h));
   min-height: 520px;
-  background: #0b0c0e;
+  background: var(--stage);
 }
 
 .hero-stage canvas {
@@ -1677,7 +1679,7 @@ dialog.detail::backdrop {
 .stage-wait {
   position: absolute;
   inset: 0;
-  background: #0b0c0e;
+  background: var(--stage);
 }
 
 .legend {
@@ -1691,7 +1693,7 @@ dialog.detail::backdrop {
   list-style: none;
   font-size: 12.5px;
   color: var(--ink-2);
-  background: rgb(11 12 14 / 0.86);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
   border: 1px solid var(--line);
   border-radius: var(--r-2);
   pointer-events: none;
@@ -2418,9 +2420,9 @@ dialog.detail::backdrop {
 }
 
 .stage-ctrl .btn {
-  background: rgb(13 14 18 / 0.86);
-  border-color: rgb(242 239 230 / 0.16);
-  color: #f2efe6;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border-color: var(--line-2);
+  color: var(--ink);
   min-height: 36px;
   font-size: 13px;
 }

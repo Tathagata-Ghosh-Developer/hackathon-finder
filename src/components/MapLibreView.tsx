@@ -8,6 +8,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { Hackathon } from '../../shared/types.ts';
 import { LOOT_COLOR, lootOf } from '../game/loot.ts';
 import { prizeLine, range } from '../lib/format.ts';
+import { currentTheme, useTheme, type Theme } from '../lib/theme.ts';
 
 const KEY = import.meta.env.VITE_MAPTILER_KEY;
 maplibregl.setWorkerUrl(workerUrl);
@@ -15,9 +16,8 @@ maplibregl.setWorkerUrl(workerUrl);
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-function styleUrl() {
-  const dark = document.documentElement.dataset.theme !== 'light';
-  return `https://api.maptiler.com/maps/${dark ? 'dataviz-dark' : 'dataviz'}/style.json?key=${KEY}`;
+function styleUrl(theme: Theme) {
+  return `https://api.maptiler.com/maps/${theme === 'dark' ? 'dataviz-dark' : 'dataviz'}/style.json?key=${KEY}`;
 }
 
 /** MapTiler vector map on a 3D globe: clustered events coloured by loot tier; a click opens the details. */
@@ -26,8 +26,11 @@ export default function MapLibreView({ items, onOpen }: { items: Hackathon[]; on
   const map = useRef<maplibregl.Map | null>(null);
   const byId = useRef(new Map<string, Hackathon>());
   const ready = useRef(false);
+  const data = useRef<GeoJSON.FeatureCollection>({ type: 'FeatureCollection', features: [] });
   const openRef = useRef(onOpen);
   openRef.current = onOpen;
+  const theme = useTheme();
+  const shown = useRef<Theme>(currentTheme());
 
   const placed = useMemo(() => items.filter((h) => h.mode !== 'online' && h.location?.lat !== undefined), [items]);
   const geojson = useMemo<GeoJSON.FeatureCollection>(
@@ -47,7 +50,7 @@ export default function MapLibreView({ items, onOpen }: { items: Hackathon[]; on
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const m = new maplibregl.Map({
       container: el.current,
-      style: styleUrl(),
+      style: styleUrl(shown.current),
       center: [79, 20],
       zoom: 1.6,
       attributionControl: { compact: true },
@@ -56,12 +59,10 @@ export default function MapLibreView({ items, onOpen }: { items: Hackathon[]; on
     map.current = m;
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 
+    // Runs for the first style and again after every theme swap, which replaces all layers.
     m.on('style.load', () => {
       m.setProjection({ type: 'globe' });
-    });
-
-    m.on('load', () => {
-      m.addSource('events', { type: 'geojson', data: geojson, cluster: true, clusterRadius: 44, clusterMaxZoom: 9 });
+      m.addSource('events', { type: 'geojson', data: data.current, cluster: true, clusterRadius: 44, clusterMaxZoom: 9 });
       m.addLayer({
         id: 'clusters',
         type: 'circle',
@@ -96,6 +97,10 @@ export default function MapLibreView({ items, onOpen }: { items: Hackathon[]; on
         },
       });
 
+      ready.current = true;
+    });
+
+    m.on('load', () => {
       m.on('click', 'clusters', async (e: MapLayerMouseEvent) => {
         const f = e.features?.[0];
         if (!f) return;
@@ -125,7 +130,6 @@ export default function MapLibreView({ items, onOpen }: { items: Hackathon[]; on
       });
       m.on('mouseenter', 'clusters', () => (m.getCanvas().style.cursor = 'pointer'));
       m.on('mouseleave', 'clusters', () => (m.getCanvas().style.cursor = ''));
-      ready.current = true;
     });
 
     return () => {
@@ -137,7 +141,17 @@ export default function MapLibreView({ items, onOpen }: { items: Hackathon[]; on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Swap the basemap when the visitor toggles the theme; style.load then re-adds the event layers.
   useEffect(() => {
+    const m = map.current;
+    if (!m || theme === shown.current) return;
+    shown.current = theme;
+    ready.current = false;
+    m.setStyle(styleUrl(theme), { diff: false });
+  }, [theme]);
+
+  useEffect(() => {
+    data.current = geojson;
     byId.current = new Map(placed.map((h) => [h.id, h]));
     const m = map.current;
     if (m && ready.current) (m.getSource('events') as GeoJSONSource | undefined)?.setData(geojson);

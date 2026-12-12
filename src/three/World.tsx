@@ -11,6 +11,13 @@ import { Beacons, type PickHandlers } from './Beacons.tsx';
 import { latLngToVec3 } from './geo.ts';
 import { LandDots } from './LandDots.tsx';
 import { OrbitGems } from './OrbitGems.tsx';
+import { useTheme, type Theme } from '../lib/theme.ts';
+
+/** Scene colours per site theme; the light globe is paper with ink dots, matching the page around it. */
+const PALETTE: Record<Theme, { sky: string; sphere: string; land: string; glow: string; glowStrength: number; additive: boolean; ring: { color: string; opacity: number }; vignette: number }> = {
+  dark: { sky: '#0d0e12', sphere: '#0e0f12', land: '#b3ad9f', glow: '#e8c98c', glowStrength: 0.28, additive: true, ring: { color: '#e3b55c', opacity: 0.16 }, vignette: 0.55 },
+  light: { sky: '#f3f3f0', sphere: '#e6e4dc', land: '#55524a', glow: '#c99a3e', glowStrength: 0.35, additive: false, ring: { color: '#9a6510', opacity: 0.28 }, vignette: 0.12 },
+};
 
 export interface WorldProps extends PickHandlers {
   items: Hackathon[];
@@ -77,10 +84,11 @@ function Scene({ items, focus, reducedMotion, compact, effects, onHover, onPick 
   const online = useMemo(() => items.filter((h) => h.mode === 'online').slice(0, 260), [items]);
   const distance = compact ? 5.6 : 4.6;
   const [idle, setIdle] = useState(true);
+  const P = PALETTE[useTheme()];
 
   return (
     <>
-      <color attach="background" args={['#0d0e12']} />
+      <color attach="background" args={[P.sky]} />
       <ambientLight intensity={0.25} />
       <directionalLight position={[-3, 2.5, 4]} intensity={2.2} color="#fff1d6" />
       <directionalLight position={[3, -1, -3]} intensity={0.8} color="#9db0d6" />
@@ -89,15 +97,15 @@ function Scene({ items, focus, reducedMotion, compact, effects, onHover, onPick 
       <group rotation={[0.18, 0, 0]}>
         <mesh>
           <sphereGeometry args={[0.995, 64, 48]} />
-          <meshBasicMaterial color="#0e0f12" />
+          <meshBasicMaterial color={P.sphere} />
         </mesh>
         <Suspense fallback={null}>
-          <LandDots url={`${BASE}globe/land.bin`} color="#b3ad9f" size={compact ? 6.5 : 8} twinkle={!reducedMotion} />
+          <LandDots url={`${BASE}globe/land.bin`} color={P.land} size={compact ? 6.5 : 8} twinkle={!reducedMotion} />
         </Suspense>
         <Beacons items={placed} intro={!reducedMotion} onHover={onHover} onPick={onPick} />
-        <OrbitGems items={online} spin={!reducedMotion} onHover={onHover} onPick={onPick} />
+        <OrbitGems items={online} spin={!reducedMotion} ring={P.ring} onHover={onHover} onPick={onPick} />
       </group>
-      <Atmosphere color="#e8c98c" radius={1.1} strength={compact ? 0.5 : 0.28} />
+      <Atmosphere color={P.glow} radius={1.1} strength={compact ? 0.5 : P.glowStrength} additive={P.additive} />
 
       <OrbitControls
         ref={controls}
@@ -119,7 +127,7 @@ function Scene({ items, focus, reducedMotion, compact, effects, onHover, onPick 
         <EffectComposer multisampling={0}>
           <Bloom mipmapBlur intensity={0.75} luminanceThreshold={1} luminanceSmoothing={0.15} />
           <SMAA />
-          <Vignette offset={0.28} darkness={0.55} />
+          <Vignette offset={0.28} darkness={P.vignette} />
         </EffectComposer>
       )}
     </>
