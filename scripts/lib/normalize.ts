@@ -184,40 +184,62 @@ const closeDates = (a: Hackathon, b: Hackathon) => {
 };
 
 /** Merge records that describe the same event. The higher-priority source wins; gaps are filled from the rest. */
+/** The event page without scheme, "www.", query or trailing slash: two listings with the same page are one event. */
+function urlKey(url: string): string {
+  try {
+    const u = new URL(url);
+    return `${u.hostname.replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}`.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function merge(twin: Hackathon, h: Hackathon) {
+  twin.sources = [...new Set([...twin.sources, h.source])];
+  twin.description ??= h.description;
+  twin.image ??= h.image;
+  twin.organizer ??= h.organizer;
+  twin.location ??= h.location;
+  twin.participants ??= h.participants;
+  if (!twin.prize.amount && h.prize.amount) twin.prize = h.prize;
+  twin.tags = [...new Set([...twin.tags, ...h.tags])].slice(0, 12);
+  twin.domains = [...new Set([...twin.domains, ...h.domains])].filter((d, _, all) => d !== 'open-innovation' || all.length === 1);
+  if (twin.audience.includes('open') && !h.audience.includes('open')) twin.audience = h.audience;
+  if (!twin.trust.checks.includes('multi-source')) {
+    twin.trust.checks.push('multi-source');
+    twin.trust.score = Math.min(100, twin.trust.score + 10);
+  }
+}
+
 export function dedupe(items: Hackathon[]): Hackathon[] {
   const sorted = [...items].sort((a, b) => PRIORITY.indexOf(a.source) - PRIORITY.indexOf(b.source));
   const groups = new Map<string, Hackathon[]>();
+  // A page shared by two sources is the same event even when the titles differ ("Codegeist 2026" and its full tagline).
+  const byPage = new Map<string, Hackathon>();
   const out: Hackathon[] = [];
   for (const h of sorted) {
+    const page = urlKey(h.url);
+    const samePage = page.includes('/') || page.split('.').length > 2 ? byPage.get(page) : undefined;
+    if (samePage && samePage.source !== h.source && closeDates(samePage, h)) {
+      merge(samePage, h);
+      continue;
+    }
     const key = titleKey(h.title);
     if (key.length < 4) {
       out.push(h);
+      if (page) byPage.set(page, h);
       continue;
     }
     const bucket = groups.get(key) ?? [];
     const twin = bucket.find((x) => x.source !== h.source && closeDates(x, h));
     if (twin) {
-      twin.sources = [...new Set([...twin.sources, h.source])];
-      twin.description ??= h.description;
-      twin.image ??= h.image;
-      twin.organizer ??= h.organizer;
-      twin.location ??= h.location;
-      twin.participants ??= h.participants;
-      if (!twin.prize.amount && h.prize.amount) twin.prize = h.prize;
-      twin.tags = [...new Set([...twin.tags, ...h.tags])].slice(0, 12);
-      twin.domains = [...new Set([...twin.domains, ...h.domains])].filter(
-        (d, _, all) => d !== 'open-innovation' || all.length === 1,
-      );
-      if (twin.audience.includes('open') && !h.audience.includes('open')) twin.audience = h.audience;
-      if (!twin.trust.checks.includes('multi-source')) {
-        twin.trust.checks.push('multi-source');
-        twin.trust.score = Math.min(100, twin.trust.score + 10);
-      }
+      merge(twin, h);
       continue;
     }
     bucket.push(h);
     groups.set(key, bucket);
     out.push(h);
+    if (page && !byPage.has(page)) byPage.set(page, h);
   }
   return out;
 }

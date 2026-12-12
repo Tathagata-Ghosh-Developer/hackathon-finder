@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Hackathon } from '../../shared/types.ts';
 import { downloadIcs, googleCalendarUrl } from '../lib/calendar.ts';
-import { countdown, deadlineOf, longDate, money, shortDate } from '../lib/format.ts';
+import { countdown, dateOnly, deadlineOf, devpostDates, devpostPrize, hostOf, longDate, money, shortDate } from '../lib/format.ts';
 import { motion } from 'motion/react';
 import { Countdown } from '../game/Countdown.tsx';
 import { IsoCube } from '../game/IsoCube.tsx';
@@ -50,7 +50,6 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
 
   const cd = countdown(h);
   const deadline = deadlineOf(h);
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ');
   const reportUrl = `https://github.com/Tathagata-Ghosh-Developer/hackathon-finder/issues/new?${new URLSearchParams({
     title: `Listing problem: ${h.title}`,
     body: `Listing: ${h.title}\nID: ${h.id}\nSource page: ${h.url}\n\nWhat is wrong (fake, closed, wrong dates, wrong prize, fee not shown...):\n`,
@@ -104,7 +103,7 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
 
         <div className="detail-actions">
           <a className="btn btn-primary" href={h.registrationUrl} target="_blank" rel="noopener noreferrer">
-            Register on {SOURCE_LABEL[h.source]}
+            Register on {hostOf(h.registrationUrl)}
             <Icon name="external" size={15} />
           </a>
           {gcal && (
@@ -161,8 +160,8 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
               </div>
             )}
             <p className="muted small">
-              Written by an AI model ({h.ai.model.replace(/:free$/, '')}) from the listing text only, so it can be wrong. Check the
-              registration page before you rely on it.
+              Written by an AI model ({h.ai.model.replace(/:free$/, '')}) from the listing text{h.past?.editions.length ? ' and past Devpost results' : ' only'},
+              so it can be wrong. Check the registration page before you rely on it.
             </p>
           </section>
         )}
@@ -177,7 +176,7 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
                     {e.title}
                   </a>
                   <span className="muted small">
-                    {[e.dates, e.projects ? `${e.projects.toLocaleString('en')} projects` : '', e.registrations ? `${e.registrations.toLocaleString('en')} registered` : '', e.prize ? `${e.prize} in prizes` : '']
+                    {[devpostDates(e.dates), e.projects ? `${e.projects.toLocaleString('en')} projects` : '', e.registrations ? `${e.registrations.toLocaleString('en')} registered` : '', devpostPrize(e.prize) ? `${devpostPrize(e.prize)} in prizes` : '']
                       .filter(Boolean)
                       .join(' · ')}
                   </span>
@@ -214,11 +213,12 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
               <Countdown to={deadline} label={h.status === 'ongoing' ? `Time until ${h.title} ends` : `Time left to register for ${h.title}`} />
             </div>
             <p className="deadline-when">
-              {longDate(deadline)} ({tz})
+              {longDate(deadline)}
+              {!dateOnly(deadline) && ' (your local time)'}
             </p>
             {cd?.urgent && (
               <div className="cameo">
-                <Clutch size={52} say="Closing soon, no cap" />
+                <Clutch size={52} say={h.status === 'ongoing' ? 'Final week, no cap' : 'Entries close this week'} />
               </div>
             )}
           </section>
@@ -316,9 +316,10 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
         {ratingsEnabled && <Ratings id={h.id} />}
 
         <section className="detail-sec">
-          <h3>Automatic checks this listing passed</h3>
+          <h3>Checks this listing passed</h3>
           <ul className="checks">
-            {h.trust.checks.map((c) => (
+            {/* Warnings are not passes: they show as flags above, never with a tick here. */}
+            {h.trust.checks.filter((c) => c !== 'ai-flagged' && c !== 'community-flagged').map((c) => (
               <li key={c}>
                 <Icon name="check" size={14} />
                 {TRUST_CHECK_LABEL[c] ?? c}
@@ -326,8 +327,9 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
             ))}
           </ul>
           <p className="muted small">
-            Found on {h.sources.map((s) => SOURCE_LABEL[s]).join(', ')}. First seen {shortDate(h.firstSeen)}. These checks run
-            automatically; no person has reviewed this event. Rules and dates can change: the registration page is the final word.
+            Found on {h.sources.map((s) => (s === 'curated' ? "the organiser's official site" : SOURCE_LABEL[s])).join(', ')}. First seen{' '}
+            {shortDate(h.firstSeen)}. These checks run each night, from the listing and from visitor ratings; no person has reviewed this event.
+            Rules and dates can change: the registration page is the final word.
           </p>
           <p className="small">
             <a href={h.url} target="_blank" rel="noopener noreferrer">

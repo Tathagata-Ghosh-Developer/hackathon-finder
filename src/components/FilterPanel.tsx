@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, useDragControls } from 'motion/react';
-import { springs, useSafeMotion } from '../lib/motion-tokens.ts';
+import { AnimatePresence, motion, useDragControls } from 'motion/react';
+import { motionTokens, springs, useSafeMotion } from '../lib/motion-tokens.ts';
 import { AUDIENCES, DOMAINS, KINDS, TIERS, type Hackathon } from '../../shared/types.ts';
 import { facetCounts, type Filters } from '../lib/filters.ts';
 import { plural } from '../lib/format.ts';
@@ -105,7 +105,19 @@ export function FilterPanel({ items, filters: f, index, now, update, reset, open
 
   return (
     <>
-    {sheet && open && <motion.div className="filters-backdrop" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} />}
+    <AnimatePresence>
+      {sheet && open && (
+        <motion.div
+          key="backdrop"
+          className="filters-backdrop"
+          onClick={onClose}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: motionTokens.duration.fast }}
+        />
+      )}
+    </AnimatePresence>
     <motion.aside
       className={`filters${open ? ' filters-open' : ''}`}
       aria-label="Filters"
@@ -212,7 +224,7 @@ export function FilterPanel({ items, filters: f, index, now, update, reset, open
           <legend>Checks</legend>
           <label className="toggle">
             <input type="checkbox" checked={f.verified} onChange={(e) => update({ verified: e.target.checked })} />
-            <span>Passed every automatic check</span>
+            <span>Auto-checked: dates, organiser and no fee</span>
           </label>
           <label className="toggle">
             <input type="checkbox" checked={f.free} onChange={(e) => update({ free: e.target.checked })} />

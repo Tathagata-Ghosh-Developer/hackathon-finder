@@ -5,6 +5,10 @@ import { Lockup, Mark, Wordmark } from '../brand/Logo.tsx';
 import { Countdown } from '../game/Countdown.tsx';
 import { IsoCube } from '../game/IsoCube.tsx';
 import { Mascot } from '../game/Mascot.tsx';
+import { Bit, Clutch, Gob } from '../game/Voxel.tsx';
+import { Dash } from '../game/Runner.tsx';
+import type { Mood } from '../lib/phases.ts';
+import { MOOD_LINE } from '../lib/phases.ts';
 import { motionTokens, springs, useSafeMotion } from '../lib/motion-tokens.ts';
 import { deadlineOf, prizeLine } from '../lib/format.ts';
 
@@ -24,7 +28,7 @@ const MEANING: { name: string; hex: string; role: string }[] = [
   { name: 'Gold', hex: '#e8b04b', role: 'The one accent: prize money, the key figure, Level 3' },
   { name: 'Mint', hex: '#5ed6a6', role: 'Learning and XP, live now, Level 1' },
   { name: 'Cobalt', hex: '#6c93ff', role: 'Level 2 cubes only' },
-  { name: 'Ember', hex: '#ff7a45', role: 'Deadline within 72 hours, Specialist level' },
+  { name: 'Ember', hex: '#ff7a45', role: 'Deadline within 7 days, Specialist level' },
   { name: 'Silver', hex: '#c5cbd4', role: 'Silver loot, $5k to $25k' },
   { name: 'Bronze', hex: '#c4875a', role: 'Bronze loot, under $5k' },
 ];
@@ -249,7 +253,7 @@ export function DesignSuite() {
         <section className="hero-ds" aria-labelledby="ds-title">
           <div>
             <h1 id="ds-title">
-              Every hackathon you can still enter, <span>played like a quest</span>
+              Hackathons you can still enter, <span>played like a quest</span>
             </h1>
             <p className="lede">
               The visual system for Hackathon Finder: arcade pixels and isometric level blocks over a calm night interface, with prize
@@ -258,7 +262,7 @@ export function DesignSuite() {
             <dl className="direction">
               <div>
                 <dt>Product</dt>
-                <dd>A board and globe of every open hackathon, with its level, prize and deadline, refreshed nightly</dd>
+                <dd>A board and globe of open hackathons, with each one's level, prize and deadline, refreshed nightly</dd>
               </div>
               <div>
                 <dt>Character</dt>
@@ -434,7 +438,7 @@ export function DesignSuite() {
         <section className="ds-sec" id="game-layer" aria-labelledby="game-t">
           <header>
             <h2 id="game-t">Game layer</h2>
-            <p>Bit, the pixel mascot, puts on its shades when you accept a quest, a nod to the deal-with-it meme. The countdown ticks in pixel digits. Every reward uses one spring with a small overshoot.</p>
+            <p>Four original pixel characters. Bit puts on its shades when you accept a quest, Clutch shows up when a deadline is close, Gob guards the previous editions, and Dash runs each hackathon's quest route to today. The countdown ticks in pixel digits. Every reward uses one spring with a small overshoot.</p>
           </header>
           <div className="grid-2">
             <AcceptDemo />
@@ -449,10 +453,35 @@ export function DesignSuite() {
                 <p className="muted">Loading a live deadline</p>
               )}
               <p className="muted" style={{ fontSize: 13 }}>
-                Turns ember inside the final 72 hours. Ticks once a second and stops in background tabs
+                Turns ember inside the final 7 days. Ticks once a second and stops in background tabs
               </p>
             </div>
           </div>
+        </section>
+
+        <section className="ds-sec" id="cast" aria-labelledby="cast-t">
+          <header>
+            <h2 id="cast-t">Cast and quest route</h2>
+            <p>
+              Every listing shows its stages on one track: registration in mint, dated rounds in cobalt, the finale in gold. Dash runs to today
+              once per listing in the list and every time a detail panel opens, hops the stage flags, and changes face with the stage. Rounds
+              appear only when the listing states their dates.
+            </p>
+          </header>
+          <div className="panel" style={{ display: 'flex', gap: 28, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+            <Bit size={56} />
+            <Clutch size={56} />
+            <Gob size={56} />
+          </div>
+          <ul className="panel" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 18, listStyle: 'none', margin: '12px 0 0' }}>
+            {(['sleepy', 'happy', 'panic', 'focused', 'hyped', 'proud'] as Mood[]).map((m) => (
+              <li key={m} style={{ display: 'grid', gap: 8, justifyItems: 'start' }}>
+                <Dash mood={m} running={false} size={44} />
+                <span className="pixel" style={{ fontSize: 11 }}>{m}</span>
+                <span className="muted" style={{ fontSize: 13 }}>{MOOD_LINE[m]}</span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="ds-sec" id="components" aria-labelledby="comp-t">
@@ -496,7 +525,7 @@ export function DesignSuite() {
         <section className="ds-sec" id="motion" aria-labelledby="motion-t">
           <header>
             <h2 id="motion-t">Motion</h2>
-            <p>One easing curve, four springs, and a rule: motion explains a change or rewards an action, never loops for attention. Every piece below falls back to a fade when the device asks for reduced motion.</p>
+            <p>One easing curve, four springs, and a rule: motion explains a change or rewards an action, never loops for attention. Dash plays its idle move a few times in the detail panel, then rests. Every piece below falls back to a fade when the device asks for reduced motion.</p>
           </header>
           <div className="grid-2">
             <div className="panel">

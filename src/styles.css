@@ -561,6 +561,7 @@ input[type='checkbox'] {
 }
 
 .toggle {
+  clear: both;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -927,7 +928,7 @@ details.fnote dd {
 
 .month-row {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) auto;
+  grid-template-columns: 104px minmax(0, 1fr) auto;
   grid-template-areas: 'date name status' 'date meta status';
   gap: 0 14px;
   width: 100%;
@@ -949,6 +950,7 @@ details.fnote dd {
   grid-area: date;
   color: var(--ink-2);
   padding-top: 2px;
+  white-space: nowrap;
 }
 
 .month-name {
@@ -1056,6 +1058,78 @@ details.fnote dd {
 
 .leaflet-control-attribution a {
   color: var(--ink-2);
+}
+
+/* MapLibre: popups and controls in the site's colours, both themes */
+.ml-pop .maplibregl-popup-content {
+  padding: 12px 14px;
+  background: var(--raised);
+  color: var(--ink);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  box-shadow: var(--shadow);
+  font: inherit;
+}
+
+.ml-pop.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.ml-pop.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.ml-pop.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--raised);
+}
+
+.ml-pop.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.ml-pop.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.ml-pop.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--raised);
+}
+
+.ml-pop.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--raised);
+}
+
+.ml-pop.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--raised);
+}
+
+.ml-pop .pop-title {
+  margin: 0 0 2px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ml-pop .pop-meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.maplibregl-ctrl-group {
+  background: var(--raised);
+  border: 1px solid var(--line-2);
+  box-shadow: none;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--line);
+}
+
+[data-theme='dark'] .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact,
+.maplibregl-ctrl-attrib {
+  background: color-mix(in oklab, var(--raised) 85%, transparent);
+  color: var(--muted);
+  font-family: var(--sans);
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--ink-2);
+}
+
+[data-theme='dark'] .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }
 
 .pop {
@@ -1245,10 +1319,10 @@ dialog.detail::backdrop {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-2);
-  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--ink);
+  margin: 6px 0 10px;
 }
 
 .detail-sec p {
@@ -1424,12 +1498,31 @@ dialog.detail::backdrop {
     gap: 8px;
   }
 
+  /* Phones: count and sort share the first row, which slides under the header once the toolbar sticks;
+     only Filters and the view switch stay on screen while scrolling. */
+  .toolbar {
+    top: calc(var(--top-h) - 52px);
+  }
+
   .count {
-    flex-basis: 100%;
+    flex: 1 1 0;
+    order: 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .sort {
+    order: 1;
+  }
+
+  .filters-btn {
+    order: 2;
   }
 
   .seg {
     flex: 1;
+    order: 3;
   }
 
   .seg button {
@@ -1443,7 +1536,8 @@ dialog.detail::backdrop {
   }
 
   .sort {
-    flex-basis: 100%;
+    flex: 0 1 auto;
+    max-width: 56%;
   }
 
   .sort select {
@@ -1479,7 +1573,7 @@ dialog.detail::backdrop {
   }
 
   .month-row {
-    grid-template-columns: 58px minmax(0, 1fr);
+    grid-template-columns: 84px minmax(0, 1fr);
     grid-template-areas: 'date name' 'date meta' 'date status';
   }
 
@@ -1495,7 +1589,8 @@ dialog.detail::backdrop {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* Colour and opacity feedback stays; anything that moves or scales does not. */
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, opacity, box-shadow, fill, stroke !important;
   }
 }
 
@@ -1601,6 +1696,7 @@ dialog.detail::backdrop {
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
 }
 
@@ -1986,9 +2082,8 @@ dialog.detail::backdrop {
   .hero-stage {
     position: relative;
     top: auto;
-    order: -1;
     min-height: 0;
-    height: 56svh;
+    height: 44svh;
   }
 
   .hero-copy {
@@ -2200,15 +2295,13 @@ dialog.detail::backdrop {
   border-color: color-mix(in oklab, var(--ink) 88%, var(--bg));
 }
 
-.btn-gold,
-.accept {
+.btn-gold {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
 }
 
-.btn-gold:hover,
-.accept:hover {
+.btn-gold:hover {
   background: color-mix(in oklab, var(--accent) 88%, var(--ink));
   border-color: color-mix(in oklab, var(--accent) 88%, var(--ink));
 }
@@ -2587,35 +2680,7 @@ dialog.detail::backdrop {
 
 /* ---------- voxel characters ---------- */
 
-.vx {
-  position: relative;
-  display: inline-block;
-  flex: none;
-  touch-action: pan-y;
-}
-
-.vx-body {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-}
-
-.vx-layer {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-}
-
-.vx-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.vx .bubble {
-  z-index: 3;
-}
+/* .vx rules live in src/game/voxel.css, loaded by Voxel.tsx on every page that shows the cast. */
 
 .cameo {
   display: flex;
@@ -2905,96 +2970,18 @@ dialog.detail::backdrop {
   color: var(--muted);
 }
 
-/* Dash: two leg frames swap while running; small idle moves per mood */
-.dash {
-  position: relative;
-  display: block;
-  filter: drop-shadow(0 1px 0 rgb(13 14 18 / 0.35));
+/* Idle moves play a few times in the detail panel only; list rows keep a still face, so the page can rest. */
+.qr-full[data-mood='panic'] .dash:not(.is-running) svg {
+  animation: dash-shake 0.32s steps(2) 4;
 }
 
-.dash svg {
-  display: block;
-  overflow: visible;
+.qr-full[data-mood='hyped'] .dash:not(.is-running) svg {
+  animation: dash-bounce 0.7s var(--ease-out) 3;
 }
 
-.dash-legs-b {
-  opacity: 0;
-}
-
-.dash.is-running .dash-legs-a {
-  animation: dash-step 0.24s infinite;
-}
-
-.dash.is-running .dash-legs-b {
-  animation: dash-step 0.24s -0.12s infinite;
-}
-
-.dash.is-running::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  bottom: 1px;
-  width: 3px;
-  height: 3px;
-  background: var(--line-2);
-  box-shadow: -5px -2px 0 0 var(--line-2), -10px 0 0 -1px var(--line-2);
-  animation: dash-dust 0.36s steps(3) infinite;
-}
-
-.dash-z {
-  position: absolute;
-  right: -2px;
-  top: -6px;
-  font-size: 11px;
-  color: var(--cobalt);
-  animation: dash-z 2.4s var(--ease-out) infinite;
-}
-
-.qr[data-mood='panic'] .dash:not(.is-running) svg {
-  animation: dash-shake 0.32s steps(2) infinite;
-}
-
-.qr[data-mood='hyped'] .dash:not(.is-running) svg {
-  animation: dash-bounce 0.7s var(--ease-out) infinite;
-}
-
-.qr[data-mood='happy'] .dash:not(.is-running) svg,
-.qr[data-mood='focused'] .dash:not(.is-running) svg {
-  animation: dash-breathe 2.4s steps(2) infinite;
-}
-
-@keyframes dash-step {
-  0%,
-  49.9% { opacity: 1; }
-  50%,
-  100% { opacity: 0; }
-}
-
-@keyframes dash-dust {
-  from { opacity: 0.9; transform: translateX(0); }
-  to { opacity: 0; transform: translateX(-6px); }
-}
-
-@keyframes dash-z {
-  0% { opacity: 0; transform: translate(0, 4px); }
-  40% { opacity: 1; }
-  100% { opacity: 0; transform: translate(6px, -10px); }
-}
-
-@keyframes dash-shake {
-  0% { transform: translateX(-1px); }
-  100% { transform: translateX(1px); }
-}
-
-@keyframes dash-bounce {
-  0%,
-  100% { transform: translateY(0); }
-  40% { transform: translateY(-4px); }
-}
-
-@keyframes dash-breathe {
-  0% { transform: translateY(0); }
-  100% { transform: translateY(-1px); }
+.qr-full[data-mood='happy'] .dash:not(.is-running) svg,
+.qr-full[data-mood='focused'] .dash:not(.is-running) svg {
+  animation: dash-breathe 2.4s steps(2) 2;
 }
 
 /* full route in the detail panel: name tile, track, stage list */
@@ -3122,5 +3109,40 @@ dialog.detail::backdrop {
     white-space: normal;
     width: max-content;
     max-width: 62vw;
+  }
+}
+
+/* Light theme: bubbles flip to ink so they read on paper; voxel cast gets a thin ink rim. */
+[data-theme='light'] .bubble,
+[data-theme='light'] .qr-say {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+[data-theme='light'] .vx-svg {
+  filter: drop-shadow(0 0 1px var(--ink-4));
+}
+
+/* Skip link and "Browse the quest board" land with the first result clear of the sticky header and toolbar. */
+#results {
+  scroll-margin-top: calc(var(--top-h) + var(--bar-h, 80px));
+}
+
+@media (max-width: 720px) {
+  .hero-bit {
+    flex-basis: 100%;
+  }
+}
+
+/* Phones: the detail panel is full screen and long, so its header with the close button stays in reach. */
+@media (max-width: 720px) {
+  .detail-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: -22px calc(-1 * clamp(18px, 4vw, 28px)) 0;
+    padding: 14px clamp(18px, 4vw, 28px) 12px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
   }
 }

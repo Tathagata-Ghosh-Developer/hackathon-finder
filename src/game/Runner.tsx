@@ -1,4 +1,5 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
+import './runner.css';
 import type { Mood } from '../lib/phases.ts';
 import { springs } from '../lib/motion-tokens.ts';
 import { block, type Px } from './Voxel.tsx';
@@ -67,20 +68,12 @@ export function Dash({ mood, running, size = 28 }: { mood: Mood; running: boolea
         <g className="dash-legs-b">
           <Pixels px={LEGS_B} fill="#3fae85" />
         </g>
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.g
-            key={mood}
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={springs.reward}
-            style={{ transformOrigin: '13px 5px' }}
-          >
-            {FACES[mood].map((f, i) => (
-              <Pixels key={i} px={f.px} fill={f.fill} />
-            ))}
-          </motion.g>
-        </AnimatePresence>
+        {/* The old face goes at once; the new one settles from slightly small, so two faces never overlap. */}
+        <motion.g key={mood} initial={{ scale: 0.85 }} animate={{ scale: 1 }} transition={springs.snappy} style={{ originX: 0.5, originY: 0.5 }}>
+          {FACES[mood].map((f, i) => (
+            <Pixels key={i} px={f.px} fill={f.fill} />
+          ))}
+        </motion.g>
       </svg>
       {mood === 'sleepy' && <span className="dash-z pixel">z</span>}
     </span>

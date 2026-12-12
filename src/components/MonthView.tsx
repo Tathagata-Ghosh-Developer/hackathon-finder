@@ -31,7 +31,9 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
       g.items.push(h);
       m.set(key, g);
     }
-    for (const g of m.values()) g.items.sort((a, b) => Date.parse(a.dates.start ?? '') - Date.parse(b.dates.start ?? ''));
+    const endOf = (h: Hackathon) => Date.parse(h.dates.end ?? h.dates.registrationEnd ?? '') || Number.MAX_SAFE_INTEGER;
+    for (const [key, g] of m)
+      g.items.sort((a, b) => (key === 'now' ? endOf(a) - endOf(b) : Date.parse(a.dates.start ?? '') - Date.parse(b.dates.start ?? '')));
     return [...m.values()].sort((a, b) => a.sortKey - b.sortKey);
   }, [items]);
 
@@ -46,7 +48,11 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
             {g.items.slice(0, 200).map((h) => (
               <li key={h.id}>
                 <button className="month-row" onClick={() => onOpen(h)}>
-                  <time className="mono month-date">{shortDate(h.dates.start ?? h.dates.registrationEnd) || 'TBA'}</time>
+                  <time className="mono month-date">
+                    {h.status === 'ongoing' && (h.dates.end ?? h.dates.registrationEnd)
+                      ? `Ends ${shortDate(h.dates.end ?? h.dates.registrationEnd)}`
+                      : shortDate(h.dates.start ?? h.dates.registrationEnd) || 'TBA'}
+                  </time>
                   <span className="month-name">{h.title}</span>
                   <span className="month-meta muted">
                     {h.mode === 'online' ? 'Online' : (h.location?.city ?? h.location?.country ?? MODE_LABEL[h.mode])}

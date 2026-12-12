@@ -36,13 +36,18 @@ export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
           {h.organizer && <span>{h.organizer}</span>}
           <span className="muted">on {h.sources.map((s) => SOURCE_LABEL[s]).join(' + ')}</span>
           {h.trust.level === 'verified' && (
-            <span className="verified" title="Passed every automatic listing check; no person has reviewed it">
+            <span className="verified" title="Dates published, organiser named and no entry fee, checked automatically. No person has reviewed it">
               <Icon name="check" size={14} />
               Auto-checked
             </span>
           )}
         </p>
-        {h.ai?.summary && <p className="row-summary">{h.ai.summary}</p>}
+        {h.ai?.summary && (
+          <p className="row-summary">
+            <span className="muted">AI summary: </span>
+            {h.ai.summary}
+          </p>
+        )}
 
         <dl className="row-facts">
           <div>
@@ -97,7 +102,7 @@ export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
       </div>
 
       <div className="row-actions">
-        <a className="btn btn-primary" href={h.registrationUrl} target="_blank" rel="noopener noreferrer">
+        <a className="btn" href={h.registrationUrl} target="_blank" rel="noopener noreferrer">
           Register
           <Icon name="external" size={15} />
           <span className="sr-only">for {h.title} (opens a new tab)</span>

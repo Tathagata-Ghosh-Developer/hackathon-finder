@@ -14,7 +14,7 @@ const dateYearFmtUtc = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month:
 const dayFmtUtc = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', ...utc });
 
 /** Sources that publish only a date store it as midnight UTC; show those as plain dates, never as a local time. */
-const dateOnly = (iso: string) => !iso.includes('T') || /T00:00(:00(\.000)?)?(Z|\+00:00)$/.test(iso);
+export const dateOnly = (iso: string) => !iso.includes('T') || /T00:00(:00(\.000)?)?(Z|\+00:00)$/.test(iso);
 
 export function shortDate(iso?: string): string {
   if (!iso) return '';
@@ -30,7 +30,11 @@ export function longDate(iso?: string): string {
 }
 
 export function range(a?: string, b?: string): string {
-  if (a && b) return `${shortDate(a)} to ${shortDate(b)}`;
+  if (a && b) {
+    const from = shortDate(a);
+    const to = shortDate(b);
+    return from === to ? from : `${from} to ${to}`;
+  }
   return shortDate(a ?? b);
 }
 
@@ -91,3 +95,31 @@ export function prizeLine(h: Hackathon): string | undefined {
 }
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
+
+/** The site a link goes to, without "www.", for labels such as "Register on unstop.com". */
+export function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
+/** Devpost writes past-edition dates as "Oct 15 - Dec 10, 2024" or "Jan 17 - 18, 2026"; show them like the rest of the site. */
+export function devpostDates(s?: string): string {
+  if (!s) return '';
+  const m = s.match(/^([A-Z][a-z]{2}) (\d{1,2})(?:, (\d{4}))? - (?:([A-Z][a-z]{2}) )?(\d{1,2}), (\d{4})$/);
+  if (!m) return s;
+  const [, m1, d1, y1, m2, d2, y2] = m;
+  const from = `${Number(d1)} ${m1}${y1 && y1 !== y2 ? ` ${y1}` : ''}`;
+  return `${from} to ${Number(d2)} ${m2 ?? m1} ${y2}`;
+}
+
+/** Devpost prize totals such as "$ 170,000" or "$CAD 16,900": no gap after the symbol, currency code first; zero means none stated. */
+export function devpostPrize(s?: string): string {
+  if (!s) return '';
+  const m = s.match(/^\$\s*([A-Z]{3})?\s*([\d,]+)$/);
+  if (!m) return s;
+  if (/^0+$/.test(m[2].replace(/,/g, ''))) return '';
+  return m[1] ? `${m[1]} ${m[2]}` : `$${m[2]}`;
+}

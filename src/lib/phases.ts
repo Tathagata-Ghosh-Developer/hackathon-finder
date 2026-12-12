@@ -149,10 +149,10 @@ export function milestones(r: Route): number[] {
 }
 
 export const MOOD_LINE: Record<Mood, string> = {
-  sleepy: 'Zzz. Doors are not open yet',
+  sleepy: "Zzz, doors aren't open yet",
   happy: 'Registration is open, slide in',
-  panic: 'Registration closes soon, no cap',
+  panic: 'Last call to register',
   focused: 'Locked in for the next round',
-  hyped: 'Final boss: it is live',
-  proud: 'GG, that is a wrap',
+  hyped: 'Final boss is live',
+  proud: "GG, that's a wrap",
 };

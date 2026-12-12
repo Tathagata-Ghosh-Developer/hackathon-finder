@@ -70,7 +70,17 @@ export function App() {
     [items, deferred, index, now],
   );
 
-  const open = useCallback((h: Hackathon) => setOpenId(h.id), []);
+  // Opening details adds a history entry, so the phone's Back button closes them instead of leaving the site.
+  const openDetail = useCallback((id: string) => {
+    if (!history.state?.detail) history.pushState({ ...history.state, detail: id }, '', location.href);
+    else history.replaceState({ ...history.state, detail: id }, '', location.href);
+    setOpenId(id);
+  }, []);
+  const closeDetail = useCallback(() => {
+    if (history.state?.detail) history.back();
+    else setOpenId(null);
+  }, []);
+  const open = useCallback((h: Hackathon) => openDetail(h.id), [openDetail]);
   const openItem = openId ? items.find((h) => h.id === openId) : undefined;
   const update = useCallback((patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch })), []);
   const reset = useCallback(() => setFilters((f) => ({ ...EMPTY, sort: f.sort })), []);
@@ -83,10 +93,10 @@ export function App() {
     if (!wasOn) announce({ title: h.title, xp: XP[h.tier] }, unlocked);
   }, []);
   const showOnGlobe = useCallback((h: Hackathon) => {
-    setOpenId(null);
+    closeDetail();
     setFocus(h);
     scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }, []);
+  }, [closeDetail]);
   const browse = useCallback(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' }), []);
 
   return (
@@ -152,10 +162,10 @@ export function App() {
               {results.length === 0 ? (
                 <div className="empty">
                   <div className="cameo">
-                    <Mascot size={64} say="Zero matches. Touch grass or drop a filter" />
+                    <Mascot size={64} say="Zero matches. Drop a filter" />
                   </div>
                   <h2>No hackathons match all of these filters</h2>
-                  <p>Remove a filter or two; online events also count for every region you have not picked.</p>
+                  <p>Remove a filter or two. Picking a region hides online events, since they have no location.</p>
                   <button className="btn" onClick={reset}>
                     Clear filters
                   </button>
@@ -190,14 +200,14 @@ export function App() {
           <span aria-hidden="true"> · </span>
           <a href="https://github.com/Tathagata-Ghosh-Developer/hackathon-finder">Code on GitHub</a>
           <span aria-hidden="true"> · </span>
-          Map data © OpenStreetMap contributors, tiles © CARTO
+          {import.meta.env.VITE_MAPTILER_KEY ? 'Map © MapTiler © OpenStreetMap contributors' : 'Map data © OpenStreetMap contributors, tiles © CARTO'}
         </p>
       </footer>
 
       {openItem && (
         <DetailDialog
           item={openItem}
-          onClose={() => setOpenId(null)}
+          onClose={closeDetail}
           accepted={quests.some((q) => q.id === openItem.id)}
           onAccept={() => accept(openItem)}
           onShowOnGlobe={openItem.mode !== 'online' && openItem.location?.lat !== undefined ? () => showOnGlobe(openItem) : undefined}
@@ -208,7 +218,7 @@ export function App() {
         onClose={() => setLogOpen(false)}
         onOpenId={(id) => {
           setLogOpen(false);
-          setOpenId(id);
+          openDetail(id);
         }}
         onRemove={(id) => {
           const h = items.find((x) => x.id === id);
@@ -218,7 +228,7 @@ export function App() {
       />
       <AchievementToasts />
       {sourcesOpen && data.phase === 'ready' && <SourcesDialog meta={data.meta} onClose={() => setSourcesOpen(false)} />}
-      {data.phase === 'ready' && openId && !openItem && <Missing onClose={() => setOpenId(null)} />}
+      {data.phase === 'ready' && openId && !openItem && <Missing onClose={closeDetail} />}
     </>
   );
 }

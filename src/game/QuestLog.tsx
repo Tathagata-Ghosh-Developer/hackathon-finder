@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, Reorder, useReducedMotion } from 'motion/react';
 import { IsoCube } from './IsoCube.tsx';
 import { Mascot } from './Mascot.tsx';
-import { motionTokens, springs } from '../lib/motion-tokens.ts';
+import { motionTokens } from '../lib/motion-tokens.ts';
 import { Icon } from '../components/Icon.tsx';
 import { daysLeft, shortDate } from '../lib/format.ts';
 import { LEVEL, LEVEL_TONE, LOOT_COLOR, LOOT_LABEL, rankOf, XP } from './loot.ts';
@@ -110,7 +110,7 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
                 />
               </div>
               <p className="small muted">
-                {need - into} XP to rank {rank + 1}. Accepting a quest earns XP by its level: Lv 1 {XP.beginner}, Lv 2 {XP.intermediate}, Lv 3 {XP.advanced}.
+                {need - into} XP to rank {rank + 1}. Accepting a quest earns XP by its level: Lv 1 {XP.beginner}, Lv 2 {XP.intermediate}, Lv 3 {XP.advanced}, Lv S {XP.specialised}.
               </p>
             </section>
 
@@ -177,7 +177,7 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
               {quests.some((q) => q.deadline) && (
                 <button className="btn" onClick={download}>
                   <Icon name="calendar" size={15} />
-                  Add every deadline to my calendar
+                  Download all deadlines (.ics)
                 </button>
               )}
             </section>
@@ -190,7 +190,7 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
                 {ACHIEVEMENTS.map((a) => {
                   const on = unlocked.has(a.id);
                   return (
-                    <motion.li key={a.id} className={on ? 'ach on' : 'ach'} initial={false} animate={on ? { scale: [1, 1.04, 1] } : {}} transition={springs.reward}>
+                    <motion.li key={a.id} className={on ? 'ach on' : 'ach'} initial={false} animate={on ? { scale: [1, 1.04, 1] } : {}} transition={{ duration: motionTokens.duration.slow, ease: motionTokens.easing.out }}>
                       <IsoCube tone={on ? 'gold' : 'slate'} size={14} tilt={false} />
                       <span className="ach-name">{a.name}</span>
                       <span className="ach-desc">{a.detail}</span>

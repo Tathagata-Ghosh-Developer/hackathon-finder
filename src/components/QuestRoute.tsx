@@ -17,6 +17,9 @@ export function QuestRoute({ h, full = false }: { h: Hackathon; full?: boolean }
 
 const HOP = 0.035;
 
+/** Listings whose list-row run already played this visit, so remounts (view switch, filters) show Dash at rest. */
+const ranInList = new Set<string>();
+
 function hopAt(marks: number[], x: number) {
   let up = 0;
   for (const m of marks) {
@@ -55,10 +58,14 @@ function Track({ h, route, full }: { h: Hackathon; route: Route; full: boolean }
   const marks = useMemo(() => milestones(route), [route]);
   const today = useMemo(() => moodToday(route, nowMs), [route, nowMs]);
 
-  const x = useMotionValue(reduce ? route.now : 0);
-  const [mood, setMood] = useState<Mood>(reduce ? today : moodAt(route, 0, nowMs));
+  // List rows run once per listing per visit; the detail panel runs every time it opens.
+  const still = reduce || (!full && ranInList.has(h.id));
+  const x = useMotionValue(still ? route.now : 0);
+  const [mood, setMood] = useState<Mood>(still ? today : moodAt(route, 0, nowMs));
   const [running, setRunning] = useState(false);
-  const lift = useTransform(x, (v) => -hopAt(marks, v) * (full ? 14 : 8));
+  const [done, setDone] = useState(still);
+  // Hops fade out near the destination, so Dash never comes to rest in mid-air beside a flag.
+  const lift = useTransform(x, (v) => -hopAt(marks, v) * Math.min(1, Math.abs(route.now - v) / HOP) * (full ? 14 : 8));
   // The bubble leans left as Dash nears the finish, so it never spills past the track.
   const lean = useTransform(x, (v) => `${-v * 100}%`);
 
@@ -66,23 +73,32 @@ function Track({ h, route, full }: { h: Hackathon; route: Route; full: boolean }
 
   useEffect(() => {
     if (!inView) return;
-    if (reduce || route.now < 0.005) {
+    if (!full) ranInList.add(h.id);
+    if (still || route.now < 0.005) {
       x.set(route.now);
       setMood(today);
+      setDone(true);
       return;
     }
     setRunning(true);
     const run = animate(x, route.now, {
-      duration: 0.6 + route.now * (full ? 2.2 : 1.6),
+      duration: full ? 0.5 + route.now * 1.1 : 0.4 + route.now * 0.8,
       ease: motionTokens.easing.inOut,
       onComplete: () => {
         setRunning(false);
         setMood(today);
+        setDone(true);
       },
     });
     return () => run.stop();
+    // `still` is read once at mount on purpose: the list run must not restart when the set changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inView, reduce, route, x, full, today]);
 
+  const current = useMemo(() => {
+    const at = phaseAt(route, nowMs);
+    return at.inside ? at.phase : null;
+  }, [route, nowMs]);
   const summary = route.phases.map((p) => `${p.name}: ${when(p)}`).join('; ');
   const size = full ? 44 : 28;
 
@@ -105,12 +121,15 @@ function Track({ h, route, full }: { h: Hackathon; route: Route; full: boolean }
       <div className="qr-track" aria-hidden="true" style={{ ['--dash' as string]: `${size}px` }}>
         <span className="qr-rail" />
         {route.phases.map((p, i) => {
-          const a = route.toX(p.start);
-          const b = route.toX(p.end);
+          // Stages that overlap in time are drawn end to end, so colours never interleave.
+          const prevEnd = i > 0 ? route.toX(route.phases[i - 1].end) : 0;
+          const a = Math.max(route.toX(p.start), prevEnd);
+          const b = Math.max(route.toX(p.end), a);
+          const state = p === current ? 'now' : stateOf(p, nowMs) === 'now' ? 'next' : stateOf(p, nowMs);
           return (
             <span
               key={`${p.name}-${i}`}
-              className={`qr-seg qr-${p.kind} is-${stateOf(p, nowMs)}`}
+              className={`qr-seg qr-${p.kind} is-${state}`}
               style={{
                 left: `${a * 100}%`,
                 width: `${Math.max(b - a, 0.012) * 100}%`,
@@ -126,15 +145,15 @@ function Track({ h, route, full }: { h: Hackathon; route: Route; full: boolean }
             <Dash mood={mood} running={running} size={size} />
           </motion.span>
           <AnimatePresence>
-            {full && !running && inView && (
+            {full && done && (
               <motion.span
                 key={today}
                 className="qr-say"
-                style={{ x: lean }}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, y: 6 }}
+                style={{ x: lean, originY: 1 }}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 4 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                transition={springs.reward}
+                transition={springs.snappy}
               >
                 {MOOD_LINE[today]}
               </motion.span>
@@ -165,11 +184,23 @@ function Track({ h, route, full }: { h: Hackathon; route: Route; full: boolean }
             })}
           </ol>
           <p className="qr-source">
-            Dates from the{' '}
-            <a href={h.url} target="_blank" rel="noopener noreferrer">
-              listing on {h.sources.map((x) => SOURCE_LABEL[x]).join(' and ')}
-            </a>
-            .
+            {h.source === 'curated' ? (
+              <>
+                Dates from the{' '}
+                <a href={h.url} target="_blank" rel="noopener noreferrer">
+                  organiser&apos;s official site
+                </a>
+                .
+              </>
+            ) : (
+              <>
+                Dates from the{' '}
+                <a href={h.url} target="_blank" rel="noopener noreferrer">
+                  listing on {h.sources.map((x) => SOURCE_LABEL[x]).join(' and ')}
+                </a>
+                .
+              </>
+            )}
             {route.phases.some((p) => p.quote)
               ? " A round appears only when the listing states its date; the quote under each round is the listing's own text."
               : ' The listing states no dated rounds, so the route shows registration and the event only.'}

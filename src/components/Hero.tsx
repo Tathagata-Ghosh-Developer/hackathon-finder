@@ -99,7 +99,7 @@ export function Hero({ items, meta, focus, onOpen, onBrowse, onQuestLog, questCo
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-copy">
         <h1 id="hero-title" className="display">
-          Every hackathon you can still enter, <em>played like a quest</em>
+          Hackathons you can still enter, <em>played like a quest</em>
         </h1>
         <p className="lede">
           {plural(items.length, 'open quest')} from {plural(platforms, 'platform')}, each with its level, its loot and its deadline.
@@ -141,7 +141,7 @@ export function Hero({ items, meta, focus, onOpen, onBrowse, onQuestLog, questCo
             Open my quest log{questCount ? ` (${questCount})` : ''}
           </button>
           <span className="hero-bit">
-            <Bit size={56} cool={questCount > 0} say={questCount > 0 ? `${questCount} quest${questCount > 1 ? 's' : ''} locked in` : 'Pick a quest, no cap'} />
+            <Bit size={56} cool={questCount > 0} say={questCount > 0 ? `${questCount} quest${questCount > 1 ? 's' : ''} locked in` : 'Your move: pick a quest'} />
           </span>
         </div>
 

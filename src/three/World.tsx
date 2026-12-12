@@ -54,12 +54,24 @@ function RoomLight() {
 }
 
 /** Eases the camera to face a chosen hackathon; hands control back to the user once it arrives. */
-function CameraRig({ focus, distance, controls }: { focus?: Hackathon | null; distance: number; controls: React.RefObject<OrbitControlsImpl | null> }) {
+function CameraRig({ focus, distance, controls, snap }: { focus?: Hackathon | null; distance: number; controls: React.RefObject<OrbitControlsImpl | null>; snap: boolean }) {
   const target = useRef<THREE.Vector3 | null>(null);
+  const camera = useThree((s) => s.camera);
+  const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
     const loc = focus?.location;
-    target.current = loc?.lat !== undefined && loc.lng !== undefined ? latLngToVec3(loc.lat, loc.lng, distance) : null;
-  }, [focus, distance]);
+    const to = loc?.lat !== undefined && loc.lng !== undefined ? latLngToVec3(loc.lat, loc.lng, distance) : null;
+    // Reduced motion: jump straight to the event and draw one frame.
+    if (snap && to) {
+      camera.position.copy(to);
+      camera.lookAt(0, 0, 0);
+      controls.current?.update();
+      invalidate();
+      target.current = null;
+      return;
+    }
+    target.current = to;
+  }, [focus, distance, snap, camera, controls, invalidate]);
 
   useFrame((state, delta) => {
     if (!target.current) return;
@@ -84,6 +96,8 @@ function Scene({ items, focus, reducedMotion, compact, effects, onHover, onPick 
   const online = useMemo(() => items.filter((h) => h.mode === 'online').slice(0, 260), [items]);
   const distance = compact ? 5.6 : 4.6;
   const [idle, setIdle] = useState(true);
+  const idleTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(idleTimer.current), []);
   const P = PALETTE[useTheme()];
 
   return (
@@ -118,10 +132,16 @@ function Scene({ items, focus, reducedMotion, compact, effects, onHover, onPick 
         rotateSpeed={0.5}
         autoRotate={!reducedMotion && idle && !focus}
         autoRotateSpeed={0.35}
-        onStart={() => setIdle(false)}
-        onEnd={() => window.setTimeout(() => setIdle(true), 6000)}
+        onStart={() => {
+          window.clearTimeout(idleTimer.current);
+          setIdle(false);
+        }}
+        onEnd={() => {
+          window.clearTimeout(idleTimer.current);
+          idleTimer.current = window.setTimeout(() => setIdle(true), 6000);
+        }}
       />
-      <CameraRig focus={focus} distance={distance} controls={controls} />
+      <CameraRig focus={focus} distance={distance} controls={controls} snap={reducedMotion} />
 
       {effects && (
         <EffectComposer multisampling={0}>
@@ -144,7 +164,8 @@ export default function World(props: WorldProps) {
   return (
     <Canvas
       dpr={dpr}
-      frameloop={props.active ? 'always' : 'never'}
+      // Nothing moves on its own under reduced motion, so frames are drawn only when something changes.
+      frameloop={!props.active ? 'never' : props.reducedMotion ? 'demand' : 'always'}
       camera={{ position: (props.compact ? latLngToVec3(18, 79, 5.6).toArray() : START) as [number, number, number], fov: 38, near: 0.1, far: 50 }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {

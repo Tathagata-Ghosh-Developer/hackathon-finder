@@ -26,7 +26,7 @@ export const TIER_LABEL: Record<Tier, string> = {
   beginner: 'Beginner',
   intermediate: 'Intermediate',
   advanced: 'Advanced',
-  specialised: 'Specialised',
+  specialised: 'Specialist',
 };
 
 export const TIER_HINT: Record<Tier, string> = {

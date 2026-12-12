@@ -106,7 +106,7 @@ export function Ratings({ id }: { id: string }) {
       return;
     }
     if (!token) {
-      setState({ phase: 'error', message: 'Complete the human check below the form first.' });
+      setState({ phase: 'error', message: 'Complete the human check above the Submit button first.' });
       return;
     }
     setState({ phase: 'sending' });
@@ -150,8 +150,9 @@ export function Ratings({ id }: { id: string }) {
             <span className="muted"> · {summary.took_part} took part</span>
           </p>
           <p className="small">
-            <span className="ok">{summary.legit} {summary.legit === 1 ? 'network says' : 'networks say'} legit</span>
-            {summary.suspicious > 0 && <span className="warn"> · {summary.suspicious} report it as suspicious</span>}
+            <span className="ok">Legit votes: {summary.legit}</span>
+            <span className="warn"> · Suspicious votes: {summary.suspicious}</span>
+            <span className="muted"> (one vote per network)</span>
           </p>
         </div>
       ) : (
@@ -198,7 +199,7 @@ export function Ratings({ id }: { id: string }) {
             <span>I took part in this or an earlier edition</span>
           </label>
           <label className="field">
-            <span>Feedback for other participants (optional, published as written, no name attached, no links)</span>
+            <span>Feedback for other participants (optional). Published as written with no name. Links and contact details are refused.</span>
             <textarea value={comment} maxLength={500} rows={3} onChange={(e) => setComment(e.target.value)} />
           </label>
           <div ref={box} className="turnstile" />

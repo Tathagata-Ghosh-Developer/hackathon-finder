@@ -41,8 +41,10 @@ test.describe('Quest board', () => {
     const { dialog } = await finder.openDetails(finder.rows.first());
     await expect(dialog.getByRole('link', { name: /^Register on/ })).toBeVisible();
     await expect(dialog.getByRole('timer')).toBeVisible();
-    const tz = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' '));
-    await expect(dialog.getByText(`(${tz})`, { exact: false })).toBeVisible(); // the deadline line ends with the visitor's time zone
+    // The deadline line shows the date, and says "your local time" only when the listing gives a time of day.
+    const when = dialog.locator('.deadline-when');
+    await expect(when).toHaveText(/\d{4}/);
+    await expect(when).not.toHaveText(/[A-Z][a-z]+\/[A-Z]/); // no raw IANA zone such as Asia/Calcutta
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
   });

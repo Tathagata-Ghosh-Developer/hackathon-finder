@@ -10,7 +10,9 @@ function parts(target: number, now: number) {
 }
 
 /** One digit that rolls up when it changes, like an arcade score counter. */
-function Digit({ char, reduce }: { char: string; reduce: boolean }) {
+function Digit({ char, reduce, still }: { char: string; reduce: boolean; still?: boolean }) {
+  // Seconds change every tick and reduced motion asks for no movement: both swap in place.
+  if (reduce || still) return <span className="cd-digit">{char}</span>;
   return (
     <span className="cd-digit">
       <AnimatePresence initial={false} mode="popLayout">
@@ -63,7 +65,7 @@ export function Countdown({ to, label }: { to: string; label: string }) {
         <div key={u} className="cd-unit">
           <span className="cd-value pixel" aria-hidden="true">
             {v.split('').map((c, j) => (
-              <Digit key={j} char={c} reduce={reduce} />
+              <Digit key={j} char={c} reduce={reduce} still={u === 'sec'} />
             ))}
           </span>
           <span className="cd-label" aria-hidden="true">{u}</span>

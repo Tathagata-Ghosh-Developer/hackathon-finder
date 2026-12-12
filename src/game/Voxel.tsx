@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { animate, AnimatePresence, motion, useInView, useMotionValue, useSpring, useTransform } from 'motion/react';
+import './voxel.css';
 import { motionTokens, springs, useSafeMotion } from '../lib/motion-tokens.ts';
 
 // Voxel characters: 16x16 pixel sprites extruded into 3D by stacking the sprite in depth.
@@ -71,7 +72,7 @@ export function Voxel({ layers, overlay, size = 64, label, depth = 5, say }: {
 
   const unit = size / 16;
   return (
-    <div ref={ref} className="vx" style={{ width: size, height: size }} onPointerMove={onMove} onPointerLeave={onLeave} role="img" aria-label={label}>
+    <div ref={ref} className="vx" style={{ width: size, height: size }} onPointerMove={onMove} onPointerLeave={onLeave} role="img" aria-label={say ? `${label} says: ${say}` : label}>
       <AnimatePresence>
         {say && (
           <motion.p

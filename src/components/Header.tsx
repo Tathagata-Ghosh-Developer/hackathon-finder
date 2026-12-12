@@ -1,10 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from './Icon.tsx';
+import { ago } from '../lib/format.ts';
 import { Lockup } from '../brand/Logo.tsx';
 import { rankOf } from '../game/loot.ts';
 import { useQuests, xpOf } from '../game/questLog.ts';
 
 type Theme = 'light' | 'dark';
+
+const NARROW = '(max-width: 480px)';
+const watchNarrow = (cb: () => void) => {
+  const mq = matchMedia(NARROW);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
 
 function initialTheme(): Theme {
   const saved = localStorage.getItem('theme');
@@ -31,6 +39,8 @@ export function Header({
   const [text, setText] = useState(q);
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const input = useRef<HTMLInputElement>(null);
+  // The full placeholder is clipped on small phones; the label still says "Search hackathons".
+  const narrow = useSyncExternalStore(watchNarrow, () => matchMedia(NARROW).matches, () => false);
 
   useEffect(() => setText(q), [q]);
 
@@ -79,7 +89,7 @@ export function Header({
             ref={input}
             id="q"
             type="search"
-            placeholder="Search hackathons"
+            placeholder={narrow ? 'Search' : 'Search hackathons'}
             value={text}
             onChange={(e) => setText(e.target.value)}
             autoComplete="off"
@@ -92,7 +102,7 @@ export function Header({
           {updated && (
             <button className="updated" onClick={onSources} title="See each source's status">
               <span className="pulse" aria-hidden="true" />
-              <span className="updated-text">Updated {new Date(updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              <span className="updated-text">Updated {ago(updated)}</span>
             </button>
           )}
           <button className="rank-chip" onClick={onQuestLog} aria-label={`Quest log: rank ${rank}, ${xp} XP, ${quests.length} quests`}>
