@@ -102,6 +102,25 @@ test.describe('Quest board', () => {
     await expect(title).toBeFocused();
   });
 
+  test('more places to find events: links, and Luma loads only when asked', async ({ page }) => {
+    test.setTimeout(75_000);
+    const luma: string[] = [];
+    page.on('request', (r) => r.url().includes('luma.com') && luma.push(r.url()));
+    await finder.goto();
+    const more = page.getByRole('region', { name: 'More places to find events' });
+    await more.scrollIntoViewIfNeeded();
+    await expect(more.getByRole('link', { name: /Heap Heap Hurray/ })).toHaveAttribute('href', 'https://www.heapheaphurray.com');
+    await expect(more.getByRole('link', { name: /Luma Discover/ })).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(luma).toEqual([]);
+    await more.getByRole('button', { name: 'Show Luma calendars' }).click();
+    await expect(more.locator('iframe.luma-frame')).toHaveAttribute('src', /^https:\/\/luma\.com\/embed\/calendar\/cal-/);
+    const tab = more.getByRole('tab', { name: 'ETHGlobal' });
+    await tab.scrollIntoViewIfNeeded();
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
+    await expect(more.locator('iframe.luma-frame')).toHaveAttribute('title', 'ETHGlobal events on Luma', { timeout: 20_000 });
+  });
+
   test('accepting a quest adds XP, a toast, an achievement and a quest log entry', async ({ page }) => {
     await finder.goto();
     const row = finder.rows.first();

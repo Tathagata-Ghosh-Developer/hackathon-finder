@@ -10,6 +10,7 @@ import { SourcesDialog } from './components/SourcesDialog.tsx';
 import { Toolbar, type View } from './components/Toolbar.tsx';
 import { EMPTY, activeCount, fromQuery, matches, searchText, sortItems, toQuery, type Filters } from './lib/filters.ts';
 import { Hero } from './components/Hero.tsx';
+import { MoreEvents } from './components/MoreEvents.tsx';
 import { Mascot } from './game/Mascot.tsx';
 import { QuestLog } from './game/QuestLog.tsx';
 import { AchievementToasts, announce } from './game/Toasts.tsx';
@@ -215,6 +216,8 @@ export function App() {
           )}
         </main>
       </div>
+
+      <MoreEvents />
 
       <footer className="site-foot wrap">
         <p>
