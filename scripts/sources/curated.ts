@@ -326,12 +326,90 @@ const ENTRIES: CollectedItem[] = [
     teamMax: 4,
     kind: 'hackathon',
   },
+  // verified 2026-12-12 from https://www.hackerrank.com/hackerrank-orchestrate-december26 (mode, solo rule and eligibility in the page's FAQ)
+  {
+    sourceId: 'hackerrank-orchestrate-december26',
+    title: 'HackerRank Orchestrate: Holiday Edition',
+    url: 'https://www.hackerrank.com/hackerrank-orchestrate-december26',
+    registrationUrl: 'https://www.hackerrank.com/register/hackerrank-orchestrate-december26',
+    organizer: 'HackerRank',
+    organizerUrl: 'https://www.hackerrank.com/',
+    description:
+      "HackerRank's 24-hour solo hackathon to design, build and ship an AI agent. The challenge, a real-world problem that needs an agent-based solution, arrives by email at 6:00 PM IST on 12 December. Build with any tools (Claude Code, Cursor, Codex or others), submit your code, agent output and AI chat transcript, then walk an AI judge through your work in a 30-minute voice interview. Online and open to developers around the world, with a limited number of in-person seats at HackerRank's Bangalore office. AI interview: closes December 13, 2026, 7:00 PM IST. Live evaluation: December 14, 2026 to December 15, 2026. Results announced: December 15, 2026. Prizes for the top five are Claude Max and Codex Pro subscriptions worth $1,200 (1st), $600, $400, $200 and $100 (5th); every participant gets a certificate and 10 HackerRank AI mock interview credits.",
+    mode: 'online',
+    locationText: 'Online',
+    // start and end are the 24-hour challenge; the page does not state when registration closes
+    start: '2026-12-12T18:00:00+05:30',
+    end: '2026-12-13T18:00:00+05:30',
+    // subscriptions, not cash: no prizeAmount, and no dollar figures here so the pipeline does not read them as cash
+    prizeText: '1st: 6 months of Claude Max and Codex Pro; 2nd: 3 months of each; 3rd: 2 months of each; 4th: 2 months of Codex Pro; 5th: 1 month of Codex Pro',
+    tags: ['AI', 'AI agents'],
+    eligibilityText: 'Open to developers around the world; solo challenge.',
+    audienceHints: ['open'],
+    teamMin: 1,
+    teamMax: 1,
+    kind: 'hackathon',
+  },
+  // verified 2026-12-12 from https://imaginecup.microsoft.com/en-us (schedule, eligibility, team size and prizes in the Official Rules at https://aka.ms/ImagineCup2027TCs)
+  {
+    sourceId: 'imagine-cup-2027',
+    title: 'Microsoft Imagine Cup 2027',
+    url: 'https://imaginecup.microsoft.com/en-us',
+    registrationUrl: 'https://www.microsoft.com/en-us/startups/imaginecup2027',
+    organizer: 'Microsoft for Startups',
+    organizerUrl: 'https://www.microsoft.com/en-us/startups',
+    description:
+      "Microsoft's competition for early-stage startups building software products, in seven categories: Developer Tools, Retail, Healthcare & Life Sciences, Cybersecurity, Financial Services, Deep Tech + Physical AI, and a cross-industry Student Startup category. Startups apply through Award Force and must be using at least ten Azure services for the entered solution by the deadline. Expert review: March 1, 2027 to March 12, 2027. Category live interviews: March 16, 2027 to March 31, 2027. Final judging: April 2027. The three Finalists and the Student Prize winner present at the World Championship in the United States in May or June 2027; Microsoft has not announced the exact date.",
+    locationText: 'Online application and judging; World Championship in the United States',
+    country: 'United States',
+    registrationStart: '2026-11-02T00:00:00-06:00',
+    registrationEnd: '2027-02-28T23:59:00-06:00',
+    // no start or end: the rules put the World Championship in May or June 2027, exact date to be announced
+    prizeText:
+      'First Prize: USD 250,000 cash and USD 1,000,000 in Startup Credits; Second Prize: USD 50,000 cash and USD 350,000 in credits; Third Prize: USD 25,000 cash and USD 350,000 in credits; Student Prize: USD 25,000 cash and USD 250,000 in credits',
+    // prizeAmount is the cash across the four prizes; credits are not counted
+    prizeAmount: 350000,
+    prizeCurrency: 'USD',
+    tags: ['startups', 'Azure', 'Developer Tools', 'Retail', 'Healthcare & Life Sciences', 'Cybersecurity', 'Financial Services', 'Deep Tech + Physical AI', 'Student Startup'],
+    eligibilityText:
+      'Early-stage startups (pre-seed through Series B, no Series C or later funding) that are registered legal entities founded on or after November 2, 2024, are building a software-based product or service and are eligible for Microsoft for Startups. Entrants must be 18 or older; founders do not need to be students. For the Student Startup category, every founding team member must be enrolled at an accredited high school, college or university (home schools included) at some point between September 30, 2026 and May 31, 2027. Residents of comprehensively sanctioned countries and regions, previous Imagine Cup winners and Microsoft employees are not eligible.',
+    audienceHints: ['professionals'],
+    teamMax: 4,
+    kind: 'hackathon',
+  },
+  // verified 2026-12-12 from https://developer.apple.com/swift-student-challenge/ (deadline, eligibility and solo rule in the Terms and Conditions at https://developer.apple.com/swift-student-challenge/policy/)
+  {
+    sourceId: 'swift-student-challenge-2027',
+    title: 'Swift Student Challenge 2027',
+    url: 'https://developer.apple.com/swift-student-challenge/',
+    organizer: 'Apple',
+    organizerUrl: 'https://developer.apple.com/',
+    description:
+      "Apple's annual challenge for student developers: build an Xcode app or an app playground in Swift Playground on your own and submit it as a ZIP with written answers. New for 2027, the app can be for any Apple platform (iOS, iPadOS, macOS, visionOS, tvOS or watchOS). It must work without a network connection, and AI tools may be used if their use is fully disclosed.",
+    mode: 'online',
+    locationText: 'Online',
+    registrationStart: '2027-02-08',
+    registrationEnd: '2027-02-28T23:59:00-08:00',
+    // start and end are the submission window; Apple has not published a results date
+    start: '2027-02-08',
+    end: '2027-02-28T23:59:00-08:00',
+    prizeText:
+      'All winners receive one year of Apple Developer Program membership and a special gift; Distinguished Winners may be invited to visit Apple in Cupertino in summer 2027.',
+    tags: ['Swift', 'Xcode', 'Apple platforms'],
+    eligibilityText:
+      "Students aged 13 or older (14 to 16 in some countries) who are not employed full time as a developer and are registered for free as an Apple Developer, and who are enrolled in (or graduated in the last 90 days from) an accredited academic institution, homeschool or Apple Developer Academy, are enrolled in a STEM organization's curriculum, or finished high school in the past 6 months and are awaiting or have acceptance to an accredited academic institution.",
+    audienceHints: ['high-school', 'bachelors', 'masters', 'phd'],
+    teamMin: 1,
+    teamMax: 1,
+    kind: 'hackathon',
+  },
 ];
 
 export async function collect(): Promise<CollectedItem[]> {
   const today = new Date().toISOString().slice(0, 10);
   return ENTRIES.filter((e) => {
-    const last = e.end ?? e.start;
+    // An entry whose finale date is not published yet stays listed until its registration closes.
+    const last = e.end ?? e.start ?? e.registrationEnd;
     return last !== undefined && last.slice(0, 10) >= today;
   });
 }
