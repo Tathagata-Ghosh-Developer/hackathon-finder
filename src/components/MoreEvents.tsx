@@ -47,7 +47,7 @@ export function MoreEvents() {
 
       <div className="luma-panel">
         <div className="luma-head">
-          <h3>Community events from hackathon organisers on Luma</h3>
+          <h3>Events from Luma, not checked by us</h3>
           {!open && (
             <button className="btn" onClick={() => setOpen(true)}>
               Show Luma calendars
@@ -55,8 +55,8 @@ export function MoreEvents() {
           )}
         </div>
         <p className="muted small">
-          Luma hosts these lists and their registration. They include meetups and talks as well as hackathons. Opening them loads
-          content from luma.com.
+          Calendars of hackathon organisers, shown by Luma as their owners post them. They include meetups and talks as well as
+          hackathons, and they skip this site's checks, filters, map and timelines. Opening them loads content from luma.com.
         </p>
         {open && (
           <>
