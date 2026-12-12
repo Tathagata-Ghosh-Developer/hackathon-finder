@@ -1,7 +1,7 @@
 // The visitor's quest log: hackathons they plan to enter, kept in this browser only (localStorage).
 import { useSyncExternalStore } from 'react';
 import type { Domain, Hackathon, Tier } from '../../shared/types.ts';
-import { deadlineOf } from '../lib/format.ts';
+import { deadlineOf, deadlineVerb } from '../lib/format.ts';
 import { lootOf, XP, type Loot } from './loot.ts';
 
 export interface Quest {
@@ -9,6 +9,8 @@ export interface Quest {
   title: string;
   url: string;
   deadline?: string;
+  /** What the deadline is, for its colour: registration close, start or end (older saved quests have none: registration). */
+  kind?: 'reg' | 'live' | 'end';
   tier: Tier;
   loot: Loot;
   domains: Domain[];
@@ -103,6 +105,7 @@ export function toggleQuest(h: Hackathon): Achievement[] {
       title: h.title,
       url: h.registrationUrl,
       deadline: deadlineOf(h),
+      kind: ({ Closes: 'reg', Starts: 'live', Ends: 'end' } as const)[deadlineVerb(h)],
       tier: h.tier,
       loot: lootOf(h),
       domains: h.domains,

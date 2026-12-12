@@ -208,7 +208,14 @@ export function App() {
                   <MapView items={results} onOpen={open} />
                 </Suspense>
               ) : view === 'months' ? (
-                <MonthView items={results} onOpen={open} />
+                <MonthView
+                  items={results}
+                  onOpen={open}
+                  onShowLive={() => {
+                    update({ status: ['ongoing'] });
+                    setView('list');
+                  }}
+                />
               ) : (
                 <ResultList items={results} onOpen={open} onAccept={accept} accepted={acceptedIds} resetKey={JSON.stringify(deferred)} />
               )}

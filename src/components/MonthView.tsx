@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Hackathon } from '../../shared/types.ts';
-import { dateOnly } from '../lib/format.ts';
+import { dateOnly, daysLeft } from '../lib/format.ts';
 import { Icon } from './Icon.tsx';
 
 /** What a calendar mark means; each has one colour across the site (registration blue, live green, ending orange). */
@@ -31,12 +31,24 @@ const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeri
 const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+/** The month on show survives the view unmounting (a search with no results), so clearing it returns to the same month. */
+let lastCursor: { y: number; m: number } | null = null;
+
 /** A month grid of the listings' key dates: registration opens and closes, starts, and ends. */
-export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: Hackathon) => void }) {
+export function MonthView({ items, onOpen, onShowLive }: { items: Hackathon[]; onOpen: (h: Hackathon) => void; onShowLive: () => void }) {
   const today = new Date();
   const todayKey = keyOf(today.getFullYear(), today.getMonth(), today.getDate());
-  const [cursor, setCursor] = useState({ y: today.getFullYear(), m: today.getMonth() });
+  const [cursor, setCursorState] = useState(() => lastCursor ?? { y: today.getFullYear(), m: today.getMonth() });
+  const setCursor = (c: { y: number; m: number }) => {
+    lastCursor = c;
+    setCursorState(c);
+  };
   const [picked, setPicked] = useState<string | null>(todayKey);
+  // Keyboard: one day is the tab stop (picked, else today, else the 1st); arrow keys move between days.
+  const [focusKey, setFocusKey] = useState<string | null>(null);
+  const grid = useRef<HTMLTableElement>(null);
+  const list = useRef<HTMLHeadingElement>(null);
+  const announce = useRef(false);
 
   // Every key date of every listing, by calendar day.
   const byDay = useMemo(() => {
@@ -57,7 +69,13 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
     return map;
   }, [items]);
 
-  const live = useMemo(() => items.filter((h) => h.status === 'ongoing'), [items]);
+  // Live now in the visitor's own time zone: an end date already past here does not count, even if it is still open elsewhere.
+  const live = useMemo(() => items.filter((h) => h.status === 'ongoing' && !(h.dates.end && (daysLeft(h.dates.end) ?? 0) < 0)), [items]);
+  // Live events not already listed today under a dated mark (an event ending today shows once, as "Ends").
+  const liveOther = useMemo(() => {
+    const listed = new Set((byDay.get(todayKey) ?? []).map((m) => m.h.id));
+    return live.filter((h) => !listed.has(h.id));
+  }, [live, byDay, todayKey]);
 
   // Five or six rows of seven days, Monday first, covering the month.
   const cells = useMemo(() => {
@@ -76,8 +94,39 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
     setPicked(null);
   };
 
+  // Picking a day brings its list into view and moves focus there, so the click visibly does something.
+  const pick = (key: string) => {
+    setPicked(key);
+    setFocusKey(key);
+    announce.current = true;
+  };
+  useEffect(() => {
+    if (!announce.current || !list.current) return;
+    announce.current = false;
+    list.current.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    list.current.focus({ preventScroll: true });
+  }, [picked]);
+
+  const tabKey = (() => {
+    const inMonth = cells.filter((c) => c.inMonth).map((c) => c.key);
+    for (const k of [focusKey, picked, todayKey]) if (k && inMonth.includes(k)) return k;
+    return inMonth[0];
+  })();
+  const onGridKey = (e: React.KeyboardEvent) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const [y, m, d] = tabKey.split('-').map(Number);
+    const n = new Date(y, m - 1, d + step);
+    const key = keyOf(n.getFullYear(), n.getMonth(), n.getDate());
+    if (n.getMonth() !== cursor.m) setCursor({ y: n.getFullYear(), m: n.getMonth() });
+    setFocusKey(key);
+    requestAnimationFrame(() => grid.current?.querySelector<HTMLElement>(`[data-day="${key}"]`)?.focus());
+  };
+
   const pickedMarks = picked ? (byDay.get(picked) ?? []) : [];
   const pickedDate = picked ? new Date(`${picked}T12:00:00`) : null;
+  const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long' }).format(new Date(cursor.y, cursor.m, 15));
   const monthCount = cells.filter((c) => c.inMonth).reduce((n, c) => n + (byDay.get(c.key)?.length ?? 0), 0);
 
   return (
@@ -87,9 +136,9 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
           <button className="icon-btn" onClick={() => move(-1)} aria-label="Previous month">
             <Icon name="chevron-left" />
           </button>
-          <h2 className="cal-title" aria-live="polite">
+          <h3 className="cal-title" aria-live="polite">
             {monthFmt.format(new Date(cursor.y, cursor.m, 15))}
-          </h2>
+          </h3>
           <button className="icon-btn" onClick={() => move(1)} aria-label="Next month">
             <Icon name="chevron-right" />
           </button>
@@ -103,17 +152,19 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
             Today
           </button>
         </div>
-        <ul className="cal-legend" aria-label="Colours">
+        <ul className="cal-legend" aria-label="Colour key">
           <li className="k-reg">Registration opens or closes</li>
-          <li className="k-live">Live: starts or running</li>
-          <li className="k-end">Ending</li>
+          <li className="k-live">Starts, or live now</li>
+          <li className="k-end">Ends</li>
         </ul>
       </div>
       <p className="muted small cal-sum">
-        {monthCount ? `${monthCount.toLocaleString('en')} dates this month.` : 'No dates this month.'} Select a day to see all its events.
+        {monthCount
+          ? `${monthCount.toLocaleString('en')} registration, start and end dates in ${monthName}. Select a day to list them.`
+          : `No registration, start or end dates in ${monthName}.`}
       </p>
 
-      <table className="cal-grid">
+      <table className="cal-grid" ref={grid} aria-label={`Calendar for ${monthName} ${cursor.y}. Arrow keys move between days; Enter lists a day's events.`} onKeyDown={onGridKey}>
         <thead>
           <tr>
             {WEEKDAYS.map((w) => (
@@ -131,15 +182,17 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
                 const isToday = c.key === todayKey;
                 const counts = { reg: 0, live: 0, end: 0 };
                 for (const m of marks) counts[KIND_CLASS[m.kind]]++;
-                if (isToday) counts.live += live.length;
+                if (isToday) counts.live += liveOther.length;
                 const shown = marks.slice(0, 3);
                 return (
                   <td key={c.key} className={`${c.inMonth ? '' : 'out '}${isToday ? 'today ' : ''}${picked === c.key ? 'picked' : ''}`}>
                     <button
                       className="cal-day"
-                      onClick={() => setPicked(c.key)}
+                      data-day={c.key}
+                      tabIndex={c.key === tabKey ? 0 : -1}
+                      onClick={() => pick(c.key)}
                       aria-pressed={picked === c.key}
-                      aria-label={`${dayFmt.format(new Date(`${c.key}T12:00:00`))}: ${marks.length} ${marks.length === 1 ? 'date' : 'dates'}${isToday && live.length ? `, ${live.length} live now` : ''}`}
+                      aria-label={`${dayFmt.format(new Date(`${c.key}T12:00:00`))}: ${marks.length} key ${marks.length === 1 ? 'date' : 'dates'}${isToday && liveOther.length ? `, ${liveOther.length} live now` : ''}`}
                     >
                       <span className="cal-n">{c.day}</span>
                       {/* Phones: coloured counts instead of titles */}
@@ -148,16 +201,16 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
                       </span>
                     </button>
                     <ul className="cal-marks">
-                      {isToday && live.length > 0 && (
+                      {isToday && liveOther.length > 0 && (
                         <li>
-                          <button className="cal-chip k-live" onClick={() => setPicked(c.key)}>
-                            {live.length} live now
+                          <button className="cal-chip k-live" tabIndex={-1} onClick={() => pick(c.key)} aria-label={`${liveOther.length} events live now, today`}>
+                            {liveOther.length} live now
                           </button>
                         </li>
                       )}
                       {shown.map((m, i) => (
                         <li key={`${m.h.id}-${m.kind}-${i}`}>
-                          <button className={`cal-chip k-${KIND_CLASS[m.kind]}`} onClick={() => onOpen(m.h)} title={`${KIND_LABEL[m.kind]}: ${m.h.title}`}>
+                          <button className={`cal-chip k-${KIND_CLASS[m.kind]}`} tabIndex={-1} onClick={() => onOpen(m.h)} title={`${KIND_LABEL[m.kind]}: ${m.h.title}`}>
                             <span className="sr-only">{KIND_LABEL[m.kind]}: </span>
                             {m.h.title}
                           </button>
@@ -165,7 +218,12 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
                       ))}
                       {marks.length > shown.length && (
                         <li>
-                          <button className="cal-more" onClick={() => setPicked(c.key)}>
+                          <button
+                            className="cal-more"
+                            tabIndex={-1}
+                            onClick={() => pick(c.key)}
+                            aria-label={`${marks.length - shown.length} more dates on ${dayFmt.format(new Date(`${c.key}T12:00:00`))}`}
+                          >
                             +{marks.length - shown.length} more
                           </button>
                         </li>
@@ -181,29 +239,45 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
 
       {pickedDate && (
         <section className="cal-day-list" aria-label={`Events on ${dayFmt.format(pickedDate)}`}>
-          <h3>{dayFmt.format(pickedDate)}</h3>
-          {pickedMarks.length === 0 && !(picked === todayKey && live.length) ? (
+          <h4 ref={list} tabIndex={-1}>
+            {dayFmt.format(pickedDate)}
+          </h4>
+          {pickedMarks.length === 0 && !(picked === todayKey && liveOther.length) ? (
             <p className="muted">No registration, start or end dates on this day.</p>
           ) : (
-            <ul>
-              {pickedMarks.map((m, i) => (
-                <li key={`${m.h.id}-${m.kind}-${i}`}>
-                  <span className={`cal-tag k-${KIND_CLASS[m.kind]}`}>{KIND_LABEL[m.kind]}</span>
-                  <button className="linkish" onClick={() => onOpen(m.h)}>
-                    {m.h.title}
-                  </button>
-                </li>
-              ))}
-              {picked === todayKey &&
-                live.map((h) => (
-                  <li key={`live-${h.id}`}>
-                    <span className="cal-tag k-live">Live now</span>
-                    <button className="linkish" onClick={() => onOpen(h)}>
-                      {h.title}
+            <>
+              {ORDER.map((kind) => {
+                const group = pickedMarks.filter((m) => m.kind === kind);
+                if (!group.length) return null;
+                return (
+                  <div key={kind} className="cal-group">
+                    <span className={`cal-tag k-${KIND_CLASS[kind]}`}>
+                      {KIND_LABEL[kind]} · {group.length}
+                    </span>
+                    <ul>
+                      {group.map((m, i) => (
+                        <li key={`${m.h.id}-${i}`}>
+                          <button className="linkish" onClick={() => onOpen(m.h)}>
+                            {m.h.title}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+              {picked === todayKey && liveOther.length > 0 && (
+                <div className="cal-group">
+                  <span className="cal-tag k-live">Live now · {liveOther.length}</span>
+                  <p>
+                    {liveOther.length.toLocaleString('en')} more {liveOther.length === 1 ? 'event is' : 'events are'} running today.{' '}
+                    <button className="linkish" onClick={onShowLive}>
+                      Show them in the list
                     </button>
-                  </li>
-                ))}
-            </ul>
+                  </p>
+                </div>
+              )}
+            </>
           )}
         </section>
       )}

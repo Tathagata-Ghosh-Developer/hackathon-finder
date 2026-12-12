@@ -116,10 +116,10 @@ test.describe('Quest board', () => {
     expect(luma).toEqual([]);
     await more.getByRole('button', { name: 'Show Luma calendars' }).click();
     await expect(more.locator('iframe.luma-frame')).toHaveAttribute('src', /^https:\/\/luma\.com\/embed\/calendar\/cal-/);
-    const tab = more.getByRole('tab', { name: 'ETHGlobal' });
+    const tab = more.getByRole('button', { name: 'ETHGlobal' });
     await tab.scrollIntoViewIfNeeded();
     await tab.click();
-    await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
+    await expect(tab).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 });
     await expect(more.locator('iframe.luma-frame')).toHaveAttribute('title', 'ETHGlobal events on Luma', { timeout: 20_000 });
   });
 
@@ -128,7 +128,7 @@ test.describe('Quest board', () => {
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: /Calendar/ }).click();
     const grid = page.locator('table.cal-grid');
     await expect(grid.getByRole('columnheader', { name: 'Mon' })).toBeVisible();
-    await expect(page.locator('.cal-legend li')).toHaveText(['Registration opens or closes', 'Live: starts or running', 'Ending']);
+    await expect(page.locator('.cal-legend li')).toHaveText(['Registration opens or closes', 'Starts, or live now', 'Ends']);
     // Find a day with marks, pick it, and open one event from the day list.
     const chip = grid.locator('.cal-chip').first();
     await expect(chip).toBeVisible();
@@ -142,6 +142,19 @@ test.describe('Quest board', () => {
     await day.click();
     await list.locator('.linkish').first().click();
     await expect(page.getByRole('dialog').first()).toBeVisible();
+  });
+
+  test('the calendar works from the keyboard: arrows move between days, Enter lists the day', async ({ page }) => {
+    await page.goto('/?view=months');
+    const grid = page.locator('table.cal-grid');
+    const stop = grid.locator('.cal-day[tabindex="0"]');
+    await expect(stop).toHaveCount(1);
+    await stop.focus();
+    const start = await stop.getAttribute('data-day');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-day'))).not.toBe(start);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.cal-day-list h4')).toBeFocused();
   });
 
   test('accepting a quest adds XP, a toast, an achievement and a quest log entry', async ({ page }) => {

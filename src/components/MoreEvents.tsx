@@ -11,7 +11,6 @@ const CALENDARS = [
   { name: 'The AI Collective', id: 'cal-E74MDlDKBaeAwXK', page: 'https://luma.com/genai-collective' },
   { name: 'AI Tinkerers', id: 'cal-UCNcNUQEeTHdcnt', page: 'https://luma.com/aitinkerers' },
   { name: 'ETHGlobal', id: 'cal-4BIGfE8WhTFQj9H', page: 'https://luma.com/ethglobal' },
-  { name: 'Hack Club', id: 'cal-0MOQYFxupITToZL', page: 'https://luma.com/hack-club' },
 ] as const;
 
 export function MoreEvents() {
@@ -24,8 +23,8 @@ export function MoreEvents() {
         More places to find events
       </h2>
       <p className="muted">
-        These are other people's listings, not checked by this site. Open them for meetups, talks and community hackathons that the
-        platforms above do not carry.
+        Listings run by other people, not checked by this site. Try them for meetups, talks and community hackathons that Devpost,
+        Unstop and the other sources here do not list.
       </p>
 
       <ul className="more-links">
@@ -47,22 +46,29 @@ export function MoreEvents() {
 
       <div className="luma-panel">
         <div className="luma-head">
-          <h3>Events from Luma, not checked by us</h3>
+          <h3>Organiser calendars on Luma</h3>
           {!open && (
-            <button className="btn" onClick={() => setOpen(true)}>
+            <button
+              className="btn"
+              onClick={() => {
+                setOpen(true);
+                // The button disappears once the calendars show, so keyboard focus moves to the first calendar choice.
+                requestAnimationFrame(() => document.querySelector<HTMLElement>('.luma-tabs button')?.focus());
+              }}
+            >
               Show Luma calendars
             </button>
           )}
         </div>
         <p className="muted small">
-          Calendars of hackathon organisers, shown by Luma as their owners post them. They include meetups and talks as well as
-          hackathons, and they skip this site's checks, filters, map and timelines. Opening them loads content from luma.com.
+          Four organisers' public calendars, shown by Luma exactly as posted. They mix meetups and talks with hackathons and are not in
+          this site's checks, filters, map, calendar or quest routes. Showing them loads content from luma.com.
         </p>
         {open && (
           <>
-            <div className="luma-tabs" role="tablist" aria-label="Organiser calendars">
+            <div className="luma-tabs" role="group" aria-label="Organiser calendars">
               {CALENDARS.map((c) => (
-                <button key={c.id} role="tab" aria-selected={c.id === cal.id} className={c.id === cal.id ? 'chip chip-on' : 'chip'} onClick={() => setCal(c)}>
+                <button key={c.id} aria-pressed={c.id === cal.id} className={c.id === cal.id ? 'chip chip-on' : 'chip'} onClick={() => setCal(c)}>
                   {c.name}
                 </button>
               ))}

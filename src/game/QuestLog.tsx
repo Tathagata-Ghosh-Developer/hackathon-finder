@@ -187,7 +187,7 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
                             </span>
                             <span className="pixel lvl-n">{LEVEL[q.tier].n}</span>
                             {q.deadline ? (
-                              <span className={d !== undefined && d <= 3 ? 'urgent' : 'muted'}>
+                              <span className={d !== undefined && d <= 3 ? `cd k-${q.kind ?? 'reg'} urgent` : 'muted'}>
                                 {d !== undefined && d < 0 ? 'Deadline passed' : `Due ${deadlineDay(q.deadline)}`}
                               </span>
                             ) : (
@@ -200,9 +200,11 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
                               const next = ids[i + 1] ?? ids[i - 1];
                               onRemove(q.id);
                               // Keep keyboard focus in the list: the next quest, the previous one, or the panel.
-                              requestAnimationFrame(() =>
-                                (next ? panel.current?.querySelector<HTMLElement>(`[data-quest="${CSS.escape(next)}"]`) : null)?.focus() ?? panel.current?.focus(),
-                              );
+                              requestAnimationFrame(() => {
+                                const el = next ? panel.current?.querySelector<HTMLElement>(`[data-quest="${CSS.escape(next)}"]`) : null;
+                                if (el) el.focus();
+                                else panel.current?.focus();
+                              });
                             }}
                             aria-label={`Remove ${q.title} from the quest log`}
                           >

@@ -878,3 +878,8 @@ p {
 .row-demo:hover {
   background: var(--ink-2);
 }
+
+/* The demo countdown counts to a registration close, so it is blue like on the site. */
+.countdown-wrap.k-reg .cd-value {
+  color: var(--cobalt);
+}

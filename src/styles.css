@@ -765,7 +765,7 @@ details.fnote dd {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: var(--live);
+  color: var(--ink-2);
   font-weight: 500;
 }
 
@@ -1005,11 +1005,11 @@ details.fnote dd {
 }
 
 .pin-open {
-  background: var(--accent);
+  background: var(--reg);
 }
 
 .pin-upcoming {
-  background: var(--slate);
+  background: var(--muted);
 }
 
 .map .marker-cluster {
@@ -2962,8 +2962,8 @@ dialog.detail::backdrop {
 }
 
 .qr-registration { --seg: var(--reg); }
-.qr-round { --seg: var(--live); }
-.qr-finale { --seg: var(--gold); }
+.qr-round { --seg: color-mix(in oklab, var(--live) 55%, var(--panel)); }
+.qr-finale { --seg: var(--live); }
 
 .qr-seg.is-done {
   opacity: 0.4;
@@ -2990,7 +2990,7 @@ dialog.detail::backdrop {
   top: 0;
   width: 8px;
   height: 6px;
-  background: var(--ember);
+  background: var(--ink-2);
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
@@ -3257,8 +3257,8 @@ dialog.detail::backdrop {
 }
 
 .qr-l-state.is-passed {
-  color: var(--soon);
-  border-color: color-mix(in srgb, var(--soon) 45%, transparent);
+  color: var(--muted);
+  border-color: var(--line-2);
 }
 
 /* Long host names ("Register on codegeist2026.devpost.com") wrap instead of widening the panel on 320 px phones. */
@@ -3329,6 +3329,11 @@ dialog.detail::backdrop {
 .luma-head h3 {
   margin: 0;
   font-size: 17px;
+  font-weight: 600;
+}
+
+.luma-panel > p {
+  max-width: 72ch;
 }
 
 .luma-panel p {
@@ -3343,7 +3348,7 @@ dialog.detail::backdrop {
 
 .luma-frame {
   width: 100%;
-  height: 560px;
+  height: min(560px, 70svh);
   border: 1px solid var(--line-2);
   border-radius: var(--r);
   background: var(--bg);
@@ -3375,6 +3380,7 @@ dialog.detail::backdrop {
 /* ---------- calendar: month grid of registration, start and end dates ---------- */
 .cal {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -3388,15 +3394,19 @@ dialog.detail::backdrop {
 
 .cal-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
 }
 
+/* Fixed width so the arrows and Today stay put while paging through months. */
 .cal-title {
-  min-width: 10ch;
+  flex: none;
+  width: 8.6em;
   margin: 0;
   font-size: 22px;
   text-align: center;
+  white-space: nowrap;
 }
 
 .cal-legend {
@@ -3418,11 +3428,15 @@ dialog.detail::backdrop {
 
 .cal-legend li::before {
   content: '';
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
+  width: 9px;
+  height: 9px;
   background: var(--k);
 }
+
+/* Each kind of date has a shape as well as a colour: circle registration, triangle live, square ending. */
+.k-reg::before { border-radius: 50%; }
+.k-live::before { border-radius: 0; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.k-end::before { border-radius: 1px; }
 
 .cal-sum {
   margin: 0;
@@ -3468,6 +3482,15 @@ dialog.detail::backdrop {
 
 .cal-grid td.picked {
   background: var(--accent-tint);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.cal-grid td.today.picked {
+  box-shadow: inset 0 0 0 2px var(--accent), inset 0 -3px 0 var(--accent);
+}
+
+.cal-grid td.out .cal-marks {
+  opacity: 0.5;
 }
 
 .cal-day {
@@ -3530,12 +3553,11 @@ dialog.detail::backdrop {
 .cal-chip::before {
   content: '';
   display: inline-block;
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   margin-right: 5px;
-  border-radius: 50%;
   background: var(--k);
-  vertical-align: 1px;
+  vertical-align: 0;
 }
 
 .cal-chip:hover {
@@ -3563,9 +3585,10 @@ dialog.detail::backdrop {
   border-radius: var(--r-2);
 }
 
-.cal-day-list h3 {
+.cal-day-list h4 {
   margin: 0 0 10px;
   font-size: 17px;
+  font-weight: 600;
 }
 
 .cal-day-list ul {
@@ -3588,7 +3611,7 @@ dialog.detail::backdrop {
   padding: 1px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--k) 18%, transparent);
-  color: var(--k);
+  color: color-mix(in oklab, var(--k) 75%, var(--ink));
   font-size: 12px;
   font-weight: 650;
 }
@@ -3623,18 +3646,62 @@ dialog.detail::backdrop {
   }
 
   .cal-dots .dot {
-    min-width: 14px;
-    padding: 0 3px;
-    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
     background: var(--k);
-    color: var(--bg);
-    font-size: 9.5px;
-    font-weight: 700;
-    line-height: 14px;
-    text-align: center;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+  }
+
+  [data-theme='dark'] .cal-dots .dot {
+    color: var(--night);
+  }
+
+  .cal-dots .dot::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    background: currentColor;
   }
 
   .cal-title {
-    font-size: 18px;
+    width: auto;
+    min-width: 0;
+    font-size: 17px;
   }
+}
+
+/* Below 1200 px the day cells are narrow: chips wrap to two lines instead of cutting titles to a few letters. */
+@media (min-width: 721px) and (max-width: 1199px) {
+  .cal-chip {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.25;
+  }
+}
+
+.cal-group {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.cal-group:first-of-type {
+  margin-top: 0;
+}
+
+.cal-group .cal-tag {
+  justify-self: start;
+}
+
+.cal-group p {
+  margin: 0;
 }

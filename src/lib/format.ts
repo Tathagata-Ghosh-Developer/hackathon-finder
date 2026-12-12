@@ -86,7 +86,8 @@ export function daysLeft(iso?: string, now = Date.now()): number | undefined {
 export function deadlineVerb(h: Hackathon): 'Ends' | 'Closes' | 'Starts' {
   if (h.status === 'ongoing') return 'Ends';
   if (h.dates.registrationEnd) return 'Closes';
-  return h.dates.start ? 'Starts' : 'Ends';
+  // Only an end date and still open: that date closes it, the same as registration.
+  return h.dates.start ? 'Starts' : h.status === 'open' ? 'Closes' : 'Ends';
 }
 
 /** Colour family for a deadline: registration (blue), live (green) or ending (orange). */

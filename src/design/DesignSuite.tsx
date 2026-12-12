@@ -25,10 +25,10 @@ const RAMP: [string, string, string][] = [
 ];
 
 const MEANING: { name: string; hex: string; role: string }[] = [
-  { name: 'Gold', hex: '#e8b04b', role: 'The one accent: prize money, the key figure, Level 3' },
-  { name: 'Mint', hex: '#5ed6a6', role: 'Learning and XP, live now, Level 1' },
-  { name: 'Cobalt', hex: '#6c93ff', role: 'Level 2 cubes only' },
-  { name: 'Ember', hex: '#ff7a45', role: 'Deadline within 7 days, Specialist level' },
+  { name: 'Gold', hex: '#e8b04b', role: 'Accent: prize money, the key figure, today and the current stage, Level 3' },
+  { name: 'Mint', hex: '#5ed6a6', role: 'Live: events starting or running, XP, Level 1' },
+  { name: 'Cobalt', hex: '#6c93ff', role: 'Registration: opens, closes and the Registering status, Level 2' },
+  { name: 'Ember', hex: '#ff7a45', role: 'Ending: end dates and Ends countdowns, Specialist level' },
   { name: 'Silver', hex: '#c5cbd4', role: 'Silver loot, $5k to $25k' },
   { name: 'Bronze', hex: '#c4875a', role: 'Bronze loot, under $5k' },
 ];
@@ -338,7 +338,7 @@ export function DesignSuite() {
         <section className="ds-sec" id="colour" aria-labelledby="colour-t">
           <header>
             <h2 id="colour-t">Colour</h2>
-            <p>A night ink ramp carries every surface, border and text. Gold is the only accent in the interface. The other hues appear only inside the moments, where each one means one thing.</p>
+            <p>A night ink ramp carries every surface, border and text. Gold is the accent. Blue, green and orange each mark one kind of date everywhere: registration, live and ending. Silver and bronze stay with loot.</p>
           </header>
           <div className="ramp">
             {RAMP.map(([v, hex, role]) => {
@@ -447,13 +447,15 @@ export function DesignSuite() {
               {sample && deadlineOf(sample) ? (
                 <>
                   <p className="fog">{sample.title}</p>
-                  <Countdown to={deadlineOf(sample)!} label={`Time left to register for ${sample.title}`} />
+                  <div className="countdown-wrap k-reg">
+                    <Countdown to={deadlineOf(sample)!} label={`Time left to register for ${sample.title}`} />
+                  </div>
                 </>
               ) : (
                 <p className="muted">Loading a live deadline</p>
               )}
               <p className="muted" style={{ fontSize: 13 }}>
-                Turns ember inside the final 7 days. Ticks once a second and stops in background tabs
+                Takes the colour of the date it counts to: blue to a registration close, green to a start, orange to an end. Ticks once a second and stops in background tabs
               </p>
             </div>
           </div>
@@ -463,7 +465,7 @@ export function DesignSuite() {
           <header>
             <h2 id="cast-t">Cast and quest route</h2>
             <p>
-              Every listing shows its stages on one track: registration in blue, dated rounds in green, the finale in gold (blue, green and orange also mark registration, live and ending dates in the calendar). Dash runs to today
+              Every listing shows its stages on one track: registration in blue, the event and its rounds in green, and ending dates in orange, the same colours as the calendar. Dash runs to today
               once per listing in the list and every time a detail panel opens, hops the stage flags, and changes face with the stage. Rounds
               appear only when the listing states their dates.
             </p>
