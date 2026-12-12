@@ -55,7 +55,7 @@ export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
             <dd>
               <span className={`status status-${h.status}`}>{STATUS_LABEL[h.status]}</span>
               {cd && (
-                <span className={cd.urgent ? 'urgent' : 'muted'}>
+                <span className={`cd k-${cd.kind}${cd.urgent ? ' urgent' : ''}`}>
                   {deadlineDay(deadlineOf(h))} · {cd.text}
                 </span>
               )}

@@ -96,7 +96,7 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
             {h.organizer && <p className="muted detail-org">by {h.organizer}</p>}
             <p className="detail-status">
               <span className={`status status-${h.status}`}>{STATUS_LABEL[h.status]}</span>
-              {cd && <span className={cd.urgent ? 'urgent' : 'muted'}>{cd.text}</span>}
+              {cd && <span className={`cd k-${cd.kind}${cd.urgent ? ' urgent' : ''}`}>{cd.text}</span>}
             </p>
           </div>
           <button className="icon-btn detail-close" onClick={onClose} aria-label="Close details">
@@ -237,7 +237,7 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
             {dateOnly(deadline) ? (
               // No time given: a ticking timer would guess one. Say the date plainly, then the safe reading.
               <>
-                <p className={cd?.urgent ? 'deadline-date urgent' : 'deadline-date'}>
+                <p className={`deadline-date k-${cd?.kind ?? 'reg'}${cd?.urgent ? ' urgent' : ''}`}>
                   {longDate(deadline)} · {cd?.text}
                 </p>
                 <p className="deadline-when">
@@ -252,7 +252,7 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
               </>
             ) : (
               <>
-                <div className={cd?.urgent ? 'countdown-wrap urgent' : 'countdown-wrap'}>
+                <div className={`countdown-wrap k-${cd?.kind ?? 'reg'}${cd?.urgent ? ' urgent' : ''}`}>
                   <Countdown to={deadline} label={verb === 'Closes' ? `Time left to register for ${h.title}` : verb === 'Starts' ? `Time until ${h.title} starts` : `Time until ${h.title} ends`} />
                 </div>
                 <p className="deadline-when">

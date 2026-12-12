@@ -64,4 +64,4 @@ Set the `OPENROUTER_API_KEY` repository secret to switch it on; without it the s
 
 ## Data and credits
 
-Listings belong to their platforms and organisers; this site links to the original page for every event. Map data © OpenStreetMap contributors, map tiles © MapTiler (CARTO when no MapTiler key is set). Currency rates from open.er-api.com.
+Listings belong to their platforms and organisers; this site links to the original page for every event. Map data © OpenStreetMap contributors, map tiles © MapTiler (CARTO when no MapTiler key is set). Community calendars in the "More places to find events" section are Luma's own embeds (luma.com), shown only when a visitor opens them. Currency rates from open.er-api.com.

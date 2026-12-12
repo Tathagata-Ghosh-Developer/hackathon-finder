@@ -463,7 +463,7 @@ export function DesignSuite() {
           <header>
             <h2 id="cast-t">Cast and quest route</h2>
             <p>
-              Every listing shows its stages on one track: registration in mint, dated rounds in cobalt, the finale in gold. Dash runs to today
+              Every listing shows its stages on one track: registration in blue, dated rounds in green, the finale in gold (blue, green and orange also mark registration, live and ending dates in the calendar). Dash runs to today
               once per listing in the list and every time a detail panel opens, hops the stage flags, and changes face with the stage. Rounds
               appear only when the listing states their dates.
             </p>

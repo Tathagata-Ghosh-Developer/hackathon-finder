@@ -21,7 +21,7 @@ const SORTS: [SortKey, string][] = [
 const VIEWS: [View, string, 'list' | 'map' | 'calendar'][] = [
   ['list', 'List', 'list'],
   ['map', 'Map', 'map'],
-  ['months', 'By month', 'calendar'],
+  ['months', 'Calendar', 'calendar'],
 ];
 
 interface Chip {

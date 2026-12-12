@@ -31,6 +31,9 @@
   --ink-4: #3a3f4b;
   --scrim: rgb(13 14 18 / 0.45);
   --stage: #f3f3f0;
+  /* One colour per kind of date, everywhere: registration blue, live green, ending orange. */
+  --reg: var(--cobalt);
+  --end: var(--ember);
   --shadow: 0 1px 2px rgb(13 14 18 / 0.06), 0 12px 28px -12px rgb(13 14 18 / 0.22);
 
   --sans: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
@@ -73,6 +76,8 @@
   --ink-4: #3a3f4b;
   --scrim: rgb(0 0 0 / 0.62);
   --stage: #0d0e12;
+  --reg: var(--cobalt);
+  --end: var(--ember);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -12px rgb(0 0 0 / 0.7);
   color-scheme: dark;
 }
@@ -805,11 +810,11 @@ details.fnote dd {
 }
 
 .status-open {
-  color: var(--accent);
+  color: var(--reg);
 }
 
 .status-upcoming {
-  color: var(--slate);
+  color: var(--muted);
 }
 
 .row-tags {
@@ -2956,8 +2961,8 @@ dialog.detail::backdrop {
   background: var(--seg);
 }
 
-.qr-registration { --seg: var(--mint); }
-.qr-round { --seg: var(--cobalt); }
+.qr-registration { --seg: var(--reg); }
+.qr-round { --seg: var(--live); }
 .qr-finale { --seg: var(--gold); }
 
 .qr-seg.is-done {
@@ -3342,4 +3347,294 @@ dialog.detail::backdrop {
   border: 1px solid var(--line-2);
   border-radius: var(--r);
   background: var(--bg);
+}
+
+/* Deadline wording and timers take the colour of what the date is. */
+.cd.k-reg,
+.deadline-date.k-reg,
+.countdown-wrap.k-reg .cd-value {
+  color: var(--reg);
+}
+
+.cd.k-live,
+.deadline-date.k-live,
+.countdown-wrap.k-live .cd-value {
+  color: var(--live);
+}
+
+.cd.k-end,
+.deadline-date.k-end,
+.countdown-wrap.k-end .cd-value {
+  color: var(--end);
+}
+
+.cd.urgent {
+  font-weight: 650;
+}
+
+/* ---------- calendar: month grid of registration, start and end dates ---------- */
+.cal {
+  display: grid;
+  gap: 12px;
+}
+
+.cal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal-title {
+  min-width: 10ch;
+  margin: 0;
+  font-size: 22px;
+  text-align: center;
+}
+
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.cal-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal-legend li::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--k);
+}
+
+.cal-sum {
+  margin: 0;
+}
+
+.k-reg { --k: var(--reg); }
+.k-live { --k: var(--live); }
+.k-end { --k: var(--end); }
+
+.cal-grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.cal-grid th {
+  padding: 6px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: left;
+}
+
+.cal-grid td {
+  height: 118px;
+  padding: 4px;
+  overflow: hidden;
+  vertical-align: top;
+  border: 1px solid var(--line);
+}
+
+.cal-grid td.out {
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
+}
+
+.cal-grid td.out .cal-n {
+  color: var(--muted);
+}
+
+.cal-grid td.today {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.cal-grid td.picked {
+  background: var(--accent-tint);
+}
+
+.cal-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.cal-day:hover {
+  background: var(--panel);
+}
+
+.cal-n {
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-dots {
+  display: none;
+}
+
+.cal-marks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cal-marks li {
+  min-width: 0;
+}
+
+.cal-chip {
+  display: block;
+  width: 100%;
+  padding: 2px 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--k) 16%, transparent);
+  color: var(--ink);
+  font-size: 11.5px;
+  line-height: 1.35;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cal-chip::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--k);
+  vertical-align: 1px;
+}
+
+.cal-chip:hover {
+  background: color-mix(in srgb, var(--k) 28%, transparent);
+}
+
+.cal-more {
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.cal-more:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.cal-day-list {
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+}
+
+.cal-day-list h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+
+.cal-day-list ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cal-day-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.cal-tag {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--k) 18%, transparent);
+  color: var(--k);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.cal-day-list .linkish {
+  text-align: left;
+}
+
+/* Phones: each day shows coloured counts; the day list below carries the titles. */
+@media (max-width: 720px) {
+  .cal-grid td {
+    height: 58px;
+    padding: 2px;
+  }
+
+  .cal-marks {
+    display: none;
+  }
+
+  .cal-day {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    height: 100%;
+    padding: 2px;
+  }
+
+  .cal-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  .cal-dots .dot {
+    min-width: 14px;
+    padding: 0 3px;
+    border-radius: 7px;
+    background: var(--k);
+    color: var(--bg);
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 14px;
+    text-align: center;
+  }
+
+  .cal-title {
+    font-size: 18px;
+  }
 }

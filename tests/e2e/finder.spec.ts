@@ -106,7 +106,9 @@ test.describe('Quest board', () => {
     test.setTimeout(75_000);
     const luma: string[] = [];
     page.on('request', (r) => r.url().includes('luma.com') && luma.push(r.url()));
-    await finder.goto();
+    // A search with no matches keeps the page short, so the section is reached without scrolling past 40 rows.
+    await page.goto('/?q=zzzqqqxxx');
+    await expect(page.getByRole('heading', { name: /No hackathons match/ })).toBeVisible();
     const more = page.getByRole('region', { name: 'More places to find events' });
     await more.scrollIntoViewIfNeeded();
     await expect(more.getByRole('link', { name: /Heap Heap Hurray/ })).toHaveAttribute('href', 'https://www.heapheaphurray.com');
@@ -119,6 +121,27 @@ test.describe('Quest board', () => {
     await tab.click();
     await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
     await expect(more.locator('iframe.luma-frame')).toHaveAttribute('title', 'ETHGlobal events on Luma', { timeout: 20_000 });
+  });
+
+  test('the calendar shows a month grid with colour-coded dates that open details', async ({ page }) => {
+    await finder.goto();
+    await page.getByRole('group', { name: 'View' }).getByRole('button', { name: /Calendar/ }).click();
+    const grid = page.locator('table.cal-grid');
+    await expect(grid.getByRole('columnheader', { name: 'Mon' })).toBeVisible();
+    await expect(page.locator('.cal-legend li')).toHaveText(['Registration opens or closes', 'Live: starts or running', 'Ending']);
+    // Find a day with marks, pick it, and open one event from the day list.
+    const chip = grid.locator('.cal-chip').first();
+    await expect(chip).toBeVisible();
+    const kinds = await grid.locator('.cal-chip').evaluateAll((els) => [...new Set(els.map((e) => [...e.classList].find((c) => c.startsWith('k-'))))]);
+    expect(kinds.length).toBeGreaterThan(1);
+    await page.getByRole('button', { name: 'Next month' }).click();
+    await page.getByRole('button', { name: 'Today' }).click();
+    const list = page.locator('.cal-day-list');
+    await expect(list).toBeVisible();
+    const day = grid.locator('td:has(.cal-chip) .cal-day').first();
+    await day.click();
+    await list.locator('.linkish').first().click();
+    await expect(page.getByRole('dialog').first()).toBeVisible();
   });
 
   test('accepting a quest adds XP, a toast, an achievement and a quest log entry', async ({ page }) => {

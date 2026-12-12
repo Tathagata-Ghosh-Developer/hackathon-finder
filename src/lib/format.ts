@@ -89,16 +89,21 @@ export function deadlineVerb(h: Hackathon): 'Ends' | 'Closes' | 'Starts' {
   return h.dates.start ? 'Starts' : 'Ends';
 }
 
-export function countdown(h: Hackathon, now = Date.now()): { text: string; urgent: boolean } | undefined {
+/** Colour family for a deadline: registration (blue), live (green) or ending (orange). */
+export type DeadlineKind = 'reg' | 'live' | 'end';
+const KIND_OF: Record<'Ends' | 'Closes' | 'Starts', DeadlineKind> = { Closes: 'reg', Starts: 'live', Ends: 'end' };
+
+export function countdown(h: Hackathon, now = Date.now()): { text: string; urgent: boolean; kind: DeadlineKind } | undefined {
   const target = deadlineOf(h);
   const d = daysLeft(target, now);
   if (d === undefined) return undefined;
   const verb = deadlineVerb(h);
   // The date has passed where the visitor is, but the listing is still shown for later time zones.
-  if (d < 0) return { text: h.status === 'ongoing' || verb === 'Ends' ? 'End date passed here' : 'Closing date passed here', urgent: true };
-  if (target && atLocalMidnight(target) && d <= 1) return { text: `${verb} at midnight ${d === 0 ? 'tonight' : 'tomorrow night'}`, urgent: true };
+  const kind = KIND_OF[verb];
+  if (d < 0) return { text: h.status === 'ongoing' || verb === 'Ends' ? 'End date passed here' : 'Closing date passed here', urgent: true, kind };
+  if (target && atLocalMidnight(target) && d <= 1) return { text: `${verb} at midnight ${d === 0 ? 'tonight' : 'tomorrow night'}`, urgent: true, kind };
   const when = d === 0 ? 'today' : d === 1 ? 'tomorrow' : d < 15 ? `in ${d} days` : d < 60 ? `in ${Math.round(d / 7)} weeks` : `in ${Math.round(d / 30)} months`;
-  return { text: `${verb} ${when}`, urgent: d <= 7 };
+  return { text: `${verb} ${when}`, urgent: d <= 7, kind };
 }
 
 export function ago(iso: string, now = Date.now()): string {

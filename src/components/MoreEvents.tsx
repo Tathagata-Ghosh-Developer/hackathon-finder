@@ -81,6 +81,13 @@ export function MoreEvents() {
                 Open {cal.name} on Luma
               </a>
             </p>
+            <p className="muted small luma-credit">
+              Calendar and event pages by{' '}
+              <a href="https://luma.com" target="_blank" rel="noopener noreferrer">
+                Luma
+              </a>
+              . Events belong to their organisers.
+            </p>
           </>
         )}
       </div>

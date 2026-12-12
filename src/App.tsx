@@ -236,6 +236,11 @@ export function App() {
           <a href="https://github.com/Tathagata-Ghosh-Developer/hackathon-finder">Code on GitHub</a>
           <span aria-hidden="true"> · </span>
           {import.meta.env.VITE_MAPTILER_KEY ? 'Map © MapTiler © OpenStreetMap contributors' : 'Map data © OpenStreetMap contributors, tiles © CARTO'}
+          <span aria-hidden="true"> · </span>
+          Community calendars by{' '}
+          <a href="https://luma.com" target="_blank" rel="noopener noreferrer">
+            Luma
+          </a>
         </p>
       </footer>
 
