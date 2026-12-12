@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useReturnFocus } from '../lib/focus.ts';
 import type { Hackathon } from '../../shared/types.ts';
 import { downloadIcs, googleCalendarUrl } from '../lib/calendar.ts';
-import { countdown, dateOnly, deadlineMs, deadlineOf, devpostDates, devpostPrize, hostOf, longDate, money, shortDate } from '../lib/format.ts';
+import { countdown, dateOnly, daysLeft, deadlineMs, deadlineOf, devpostDates, devpostPrize, hostOf, longDate, money, shortDate } from '../lib/format.ts';
 import { motion } from 'motion/react';
 import { Countdown } from '../game/Countdown.tsx';
 import { IsoCube } from '../game/IsoCube.tsx';
@@ -214,8 +214,8 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
             {dateOnly(deadline) ? (
               // No time given: a ticking timer would guess one. Say the date and advise the safe reading.
               <p className="deadline-when">
-                {longDate(deadline)}. {cd?.text}. The listing gives a date but no time, so to be safe finish before this date starts where
-                you are.
+                {longDate(deadline)}. {cd?.text}. The listing gives a date but no time,{' '}
+                {daysLeft(deadline) === 0 ? 'so register as early today as you can.' : 'so to be safe finish before this date starts where you are.'}
               </p>
             ) : (
               <>
