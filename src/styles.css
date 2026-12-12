@@ -1060,7 +1060,7 @@ details.fnote dd {
   color: var(--ink-2);
 }
 
-/* MapLibre: popups and controls in the site's colours, both themes */
+/* MapLibre: popups and controls in the site's colours, both themes. MapLibre's own CSS loads later, so these rules carry an extra class. */
 .ml-pop .maplibregl-popup-content {
   padding: 12px 14px;
   background: var(--raised);
@@ -1103,32 +1103,32 @@ details.fnote dd {
   color: var(--muted);
 }
 
-.maplibregl-ctrl-group {
+.map-wrap .maplibregl-ctrl-group {
   background: var(--raised);
   border: 1px solid var(--line-2);
   box-shadow: none;
 }
 
-.maplibregl-ctrl-group button + button {
+.map-wrap .maplibregl-ctrl-group button + button {
   border-top-color: var(--line);
 }
 
-[data-theme='dark'] .maplibregl-ctrl-icon {
+[data-theme='dark'] .map-wrap .maplibregl-ctrl-icon {
   filter: invert(1);
 }
 
-.maplibregl-ctrl-attrib.maplibregl-compact,
-.maplibregl-ctrl-attrib {
+.map-wrap .maplibregl-ctrl-attrib.maplibregl-compact,
+.map-wrap .maplibregl-ctrl-attrib {
   background: color-mix(in oklab, var(--raised) 85%, transparent);
   color: var(--muted);
   font-family: var(--sans);
 }
 
-.maplibregl-ctrl-attrib a {
+.map-wrap .maplibregl-ctrl-attrib a {
   color: var(--ink-2);
 }
 
-[data-theme='dark'] .maplibregl-ctrl-attrib-button {
+[data-theme='dark'] .map-wrap .maplibregl-ctrl-attrib-button {
   filter: invert(1);
 }
 
