@@ -25,6 +25,11 @@ globalThis.fetch = (async (url: string, init?: RequestInit) => {
     domains: ['ai-ml', 'not-a-domain'],
     tips: ['Read the judging criteria first', ''],
     flags: i === 2 ? ['pay-to-enter', 'made-up-flag'] : [],
+    rounds: [
+      { name: 'Registration', start: '2026-12-01', end: '2026-12-20' },
+      { name: 'Idea round', start: '2026-12-21', end: 'next week' },
+      { name: 'Grand finale', start: '2027-01-10' },
+    ],
   }));
   return new Response(JSON.stringify({ model: body.model, choices: [{ message: { content: 'Here you go: ' + JSON.stringify({ items }) } }] }));
 }) as typeof fetch;
@@ -34,7 +39,9 @@ const all = JSON.parse(readFileSync('public/data/hackathons.json', 'utf8')) as H
 const items: Hackathon[] = all.slice(0, 20).map((h) => ({ ...h, ai: undefined }));
 const r1 = await enrich(items, new Map());
 console.log('run 1', JSON.stringify(r1), 'models called:', [...new Set(calls)].join(', '));
-console.log('sample', JSON.stringify({ a: items[0].ai?.audience, t1: items[1].ai?.tier, d: items[0].ai?.domains, tips: items[0].ai?.tips, f: items[2].ai?.flags }));
+console.log('sample', JSON.stringify({ a: items[0].ai?.audience, t1: items[1].ai?.tier, d: items[0].ai?.domains, tips: items[0].ai?.tips, f: items[2].ai?.flags, r: items[0].ai?.rounds }));
+const r0 = JSON.stringify(items[0].ai?.rounds);
+if (r0 !== JSON.stringify([{ name: 'Idea round', start: '2026-12-21' }, { name: 'Grand finale', start: '2027-01-10' }])) throw new Error(`rounds not sanitised: ${r0}`);
 calls.length = 0;
 const again: Hackathon[] = items.map((h) => ({ ...h, ai: undefined }));
 const r2 = await enrich(again, new Map(items.map((h) => [h.id, h])));

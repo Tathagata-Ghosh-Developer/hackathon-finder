@@ -15,6 +15,8 @@ import { Ratings } from './Ratings.tsx';
 import { ratingsEnabled } from '../game/ratings.ts';
 import { LEVEL, LEVEL_TONE, LOOT_COLOR, LOOT_LABEL, LOOT_RANGE, lootOf } from '../game/loot.ts';
 import { Logo } from './Logo.tsx';
+import { QuestRoute } from './QuestRoute.tsx';
+import { routeOf } from '../lib/phases.ts';
 
 const AI_FLAG: Record<string, string> = {
   'pay-to-enter': 'Asks for payment to take part',
@@ -230,7 +232,14 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
           </div>
         )}
 
-        <Timeline h={h} />
+        {routeOf(h) ? (
+          <section className="detail-sec" aria-labelledby="route-title">
+            <h3 id="route-title">Quest route</h3>
+            <QuestRoute h={h} full />
+          </section>
+        ) : (
+          <Timeline h={h} />
+        )}
 
         <dl className="facts">
           <Fact label="Format">{MODE_LABEL[h.mode]}{h.mode !== 'online' && where ? ` · ${where}` : ''}</Fact>

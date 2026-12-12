@@ -8,6 +8,7 @@ import { AUDIENCE_LABEL, DOMAIN_LABEL, MODE_LABEL, SOURCE_LABEL, STATUS_LABEL } 
 import { LEVEL, LEVEL_TONE, LOOT_COLOR, LOOT_LABEL, lootOf } from '../game/loot.ts';
 import { Icon } from './Icon.tsx';
 import { Logo } from './Logo.tsx';
+import { QuestRoute } from './QuestRoute.tsx';
 
 export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
   h: Hackathon;
@@ -76,6 +77,8 @@ export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
             </dd>
           </div>
         </dl>
+
+        <QuestRoute h={h} />
 
         <ul className="row-tags" aria-label="Labels">
           <li className="tier">

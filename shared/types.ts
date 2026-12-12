@@ -135,6 +135,8 @@ export interface AiNotes {
   domains: Domain[];
   tips: string[];
   flags: string[];
+  /** Stages such as "Idea submission" or "Grand finale", with dates only when the listing states them. */
+  rounds?: { name: string; start?: string; end?: string }[];
   /** OpenRouter model that wrote these notes. */
   model: string;
   /** Hash of the listing fields the model saw; a change triggers a fresh request. */
@@ -200,6 +202,19 @@ export interface Hackathon {
   updatedAt: string;
   ai?: AiNotes;
   past?: { checkedAt: string; editions: PastEdition[] };
+  /** Last registration-link check: HTTP status, or 0 when the host did not answer. */
+  link?: { status: number; at: string };
+  /** Stages between registration and the finale whose name and date the listing's own text states. */
+  rounds?: VerifiedRound[];
+}
+
+export interface VerifiedRound {
+  name: string;
+  /** YYYY-MM-DD, each one found in the listing text near the stage's name. */
+  start?: string;
+  end?: string;
+  /** The listing's words that prove the stage and its date. */
+  quote: string;
 }
 
 export interface SourceHealth {
@@ -217,6 +232,8 @@ export interface Meta {
   total: number;
   sources: SourceHealth[];
   fx: { base: 'USD'; date: string; rates: Record<string, number> };
+  links?: { checked: number; reused: number; dead: number; unsure: number };
   past?: { reused: number; looked: number; found: number; errors: number };
+  rounds?: { proposed: number; verified: number };
   ai?: { enabled: boolean; reused: number; fresh: number; pending: number; requests: number; models: string[]; error?: string; failures?: string[] };
 }

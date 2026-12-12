@@ -47,6 +47,33 @@ test.describe('Quest board', () => {
     await expect(dialog).toBeHidden();
   });
 
+  test('each listing has a quest route, and Dash runs to today in the details', async ({ page }) => {
+    await finder.goto();
+    const row = finder.rows.first();
+    await expect(row.locator('.qr-cap')).toHaveText(/now|Next|Wrapped/);
+    const { dialog } = await finder.openDetails(row);
+    await expect(dialog.getByRole('heading', { name: 'Quest route' })).toBeVisible();
+    const stages = dialog.getByRole('list', { name: /^Stages of / });
+    await expect(stages.getByRole('listitem').first()).toBeVisible();
+    // Dash starts when the route scrolls into view, stops at today, then says how the quest stands.
+    await dialog.locator('.qr-full').scrollIntoViewIfNeeded();
+    await expect(dialog.locator('.qr-full .dash')).not.toHaveClass(/is-running/);
+    await expect(dialog.locator('.qr-say')).toBeVisible();
+    await page.keyboard.press('Escape');
+  });
+
+  test('the map loads its worker and draws the globe', async ({ page }) => {
+    await finder.goto();
+    const worker = page.waitForResponse((r) => /maplibre-gl-worker[^/]*\.mjs/.test(r.url()));
+    const consoleErrors: string[] = [];
+    page.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()));
+    await page.getByRole('group', { name: 'View' }).getByRole('button', { name: /Map/ }).click();
+    expect((await worker).status()).toBe(200);
+    await expect(page.getByRole('region', { name: /^3D map of \d+/ }).locator('canvas')).toBeVisible();
+    await page.waitForTimeout(1500);
+    expect(consoleErrors.filter((e) => /worker/i.test(e))).toEqual([]);
+  });
+
   test('accepting a quest adds XP, a toast, an achievement and a quest log entry', async ({ page }) => {
     await finder.goto();
     const row = finder.rows.first();
@@ -111,6 +138,12 @@ test.describe('Phone @phone', () => {
       await finder.goto();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow).toBe(0);
+      // The detail panel too, once Dash has run along the quest route.
+      const { dialog } = await finder.openDetails(finder.rows.first());
+      await dialog.locator('.qr-full').scrollIntoViewIfNeeded();
+      await expect(dialog.locator('.qr-full .dash')).not.toHaveClass(/is-running/);
+      const inside = await dialog.evaluate((d) => d.scrollWidth - d.clientWidth);
+      expect(inside).toBe(0);
     });
   }
 });

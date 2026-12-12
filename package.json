@@ -13,7 +13,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.scripts.json",
     "globe": "node scripts/build-globe.ts",
     "test:e2e": "playwright test",
-    "test:ai": "node scripts/ai-selftest.ts"
+    "test:ai": "node scripts/ai-selftest.ts",
+    "test:rounds": "node scripts/rounds-selftest.ts"
   },
   "engines": {
     "node": ">=22.18"

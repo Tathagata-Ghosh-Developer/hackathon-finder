@@ -45,8 +45,12 @@ jobs:
         run: |
           owner="${REPO%%/*}"; name="${REPO#*/}"
           base="https://${owner,,}.github.io/${name}/data"
-          curl -fsSL "$base/hackathons.json" -o /tmp/h.json && mv /tmp/h.json public/data/hackathons.json
-          curl -fsSL "$base/meta.json" -o /tmp/m.json && mv /tmp/m.json public/data/meta.json
+          curl -fsSL "$base/meta.json" -o /tmp/m.json
+          curl -fsSL "$base/hackathons.json" -o /tmp/h.json
+          # Keep the committed data when it is newer (a local refresh was pushed), so its AI notes are reused.
+          newer=$(node -e 'const f=(p)=>Date.parse(JSON.parse(require("fs").readFileSync(p,"utf8")).generatedAt)||0; console.log(f("/tmp/m.json") > f("public/data/meta.json") ? "live" : "committed")')
+          echo "previous data: $newer"
+          if [ "$newer" = live ]; then mv /tmp/h.json public/data/hackathons.json; mv /tmp/m.json public/data/meta.json; fi
 
       - name: Collect listings
         env:

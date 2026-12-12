@@ -6,6 +6,9 @@ import {
 } from './infer.ts';
 
 const MAX_DESC = 480;
+
+/** Full listing text for the AI step (round dates often sit past the 480 characters the site stores). Never written to disk. */
+export const fullText = new WeakMap<Hackathon, string>();
 const DAY = 86_400_000;
 
 export function statusOf(d: Hackathon['dates'], now: number): Status {
@@ -29,6 +32,8 @@ function trimText(s: string | undefined, max: number): string | undefined {
   const cut = clean.slice(0, max);
   return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,.;:\-–]+$/, '') + '…';
 }
+
+const stripLong = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 2_000);
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
@@ -115,8 +120,7 @@ export function normalize(
   }
   const level = sane && it.organizer && it.fee !== 'paid' ? 'verified' : 'listed';
 
-  return {
-    ok: {
+  const ok: Hackathon = {
       id,
       title: it.title.replace(/\s+/g, ' ').trim(),
       url: it.url,
@@ -152,8 +156,9 @@ export function normalize(
       trust: { level, checks, score: Math.min(100, score) },
       firstSeen: nowIso,
       updatedAt: nowIso,
-    },
   };
+  if (it.description) fullText.set(ok, stripLong(it.description));
+  return { ok };
 }
 
 // ---------- de-duplication across sources ----------

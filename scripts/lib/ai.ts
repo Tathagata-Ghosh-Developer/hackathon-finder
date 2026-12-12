@@ -5,6 +5,10 @@
 import { createHash } from 'node:crypto';
 import { AUDIENCES, DOMAINS, TIERS, type AiNotes, type Audience, type Domain, type Hackathon, type Tier } from '../../shared/types.ts';
 import { sleep } from './http.ts';
+import { fullText } from './normalize.ts';
+
+/** Bump when the prompt or output shape changes, so cached notes are rewritten. */
+const PROMPT_VERSION = 2;
 
 const API = 'https://openrouter.ai/api/v1';
 const BATCH = 4;
@@ -45,7 +49,9 @@ function digest(h: Hackathon) {
     id: h.id,
     title: h.title,
     organizer: h.organizer ?? '',
-    description: (h.description ?? '').slice(0, 600),
+    description: (fullText.get(h) ?? h.description ?? '').slice(0, 1_500),
+    registration: { opens: h.dates.registrationStart?.slice(0, 10), closes: h.dates.registrationEnd?.slice(0, 10) },
+    event: { starts: h.dates.start?.slice(0, 10), ends: h.dates.end?.slice(0, 10) },
     eligibility: h.eligibility ?? '',
     prize: h.prize.text ?? '',
     mode: h.mode,
@@ -64,7 +70,7 @@ function digest(h: Hackathon) {
   };
 }
 
-const hashOf = (h: Hackathon) => createHash('sha1').update(JSON.stringify(digest(h))).digest('hex').slice(0, 16);
+const hashOf = (h: Hackathon) => createHash('sha1').update(`v${PROMPT_VERSION}` + JSON.stringify(digest(h))).digest('hex').slice(0, 16);
 
 const SYSTEM = `You label hackathon listings for students and early-career developers.
 Use only facts in each listing. Never invent dates, prizes, organisers, past winners or details of earlier editions.
@@ -75,7 +81,8 @@ For every listing return:
 - domains: up to three from: ${DOMAINS.join(', ')}.
 - tips: two or three short, practical preparation steps, each under 160 characters. When a listing has a "past" array, base at least one tip on it: name a winning project, what it built, or tools the winners used, and the edition. Use only facts in "past"; never add details about earlier editions from memory. Otherwise ground the tips in this listing's themes, rules or judging. If there is too little to go on, return an empty array.
 - flags: warning signs only when the text shows them: "pay-to-enter", "guaranteed-job-claim", "no-organiser", "contact-off-platform", "unclear-prize". Otherwise an empty array.
-Reply with JSON only: {"items":[{"id","summary","audience","tier","domains","tips","flags"}]} with one item per listing, same ids.`;
+- rounds: the stages between registration and the end, in order, e.g. "Idea submission", "Online prototype round", "Grand finale". Each has a short name (under 40 characters) and start and end dates as YYYY-MM-DD only when the text states them; leave dates empty otherwise. Do not list registration itself. Empty array when the text names no stages.
+Reply with JSON only: {"items":[{"id","summary","audience","tier","domains","tips","flags","rounds"}]} with one item per listing, same ids.`;
 
 const SCHEMA = {
   name: 'hackathon_labels',
@@ -90,7 +97,7 @@ const SCHEMA = {
         items: {
           type: 'object',
           additionalProperties: false,
-          required: ['id', 'summary', 'audience', 'tier', 'domains', 'tips', 'flags'],
+          required: ['id', 'summary', 'audience', 'tier', 'domains', 'tips', 'flags', 'rounds'],
           properties: {
             id: { type: 'string' },
             summary: { type: 'string' },
@@ -99,6 +106,15 @@ const SCHEMA = {
             domains: { type: 'array', items: { type: 'string', enum: [...DOMAINS] } },
             tips: { type: 'array', items: { type: 'string' } },
             flags: { type: 'array', items: { type: 'string' } },
+            rounds: {
+              type: 'array',
+              items: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['name', 'start', 'end'],
+                properties: { name: { type: 'string' }, start: { type: 'string' }, end: { type: 'string' } },
+              },
+            },
           },
         },
       },
@@ -124,6 +140,16 @@ function sanitize(raw: Record<string, unknown>, model: string, hash: string): Ai
     domains: pick<Domain>(raw.domains, DOMAINS, 3),
     tips: Array.isArray(raw.tips) ? raw.tips.map((t) => clean(t, 180)).filter(Boolean).slice(0, 3) : [],
     flags: Array.isArray(raw.flags) ? raw.flags.filter((f): f is string => typeof f === 'string' && FLAGS.has(f)).slice(0, 5) : [],
+    rounds: Array.isArray(raw.rounds)
+      ? raw.rounds
+          .map((r) => {
+            const o = (r ?? {}) as Record<string, unknown>;
+            const day = (v: unknown) => (typeof v === 'string' && /^20\d\d-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : undefined);
+            return { name: clean(o.name, 40), start: day(o.start), end: day(o.end) };
+          })
+          .filter((r) => r.name && !/^registration/i.test(r.name))
+          .slice(0, 5)
+      : [],
     model,
     hash,
     at: new Date().toISOString(),

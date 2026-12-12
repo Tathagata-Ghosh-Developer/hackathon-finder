@@ -2155,6 +2155,11 @@ dialog.detail::backdrop {
   min-height: 65px;
 }
 
+/* Fieldsets default to their content's width; let the rating scales shrink on 320px phones. */
+.rate-form fieldset {
+  min-inline-size: 0;
+}
+
 /* ================= design suite v2 rollout ================= */
 
 .pixel {
@@ -2774,4 +2779,346 @@ dialog.detail::backdrop {
   margin-top: 2px;
   font-size: 12.5px;
   color: var(--muted);
+}
+
+/* ---------- quest route: a hackathon's stages on one track, Dash runs to today ---------- */
+.qr {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.qr-track {
+  --rail: 6px;
+  position: relative;
+  height: calc(var(--dash) + var(--rail) + 6px);
+  margin-inline: calc(var(--dash) / 2);
+}
+
+.qr-full .qr-track {
+  --rail: 10px;
+  height: calc(var(--dash) + var(--rail) + 52px);
+}
+
+.qr-rail,
+.qr-seg {
+  position: absolute;
+  bottom: 2px;
+  height: var(--rail);
+  border-radius: 2px;
+}
+
+.qr-rail {
+  left: 0;
+  right: 0;
+  background: repeating-linear-gradient(90deg, var(--line-2) 0 4px, transparent 4px 8px);
+}
+
+.qr-seg {
+  background: var(--seg);
+}
+
+.qr-registration { --seg: var(--mint); }
+.qr-round { --seg: var(--cobalt); }
+.qr-finale { --seg: var(--gold); }
+
+.qr-seg.is-done {
+  opacity: 0.4;
+}
+
+.qr-seg.is-now {
+  outline: 2px solid color-mix(in srgb, var(--seg) 35%, transparent);
+  outline-offset: 1px;
+}
+
+/* pixel pennants where each stage begins; the finish one is checkered */
+.qr-flag {
+  position: absolute;
+  bottom: calc(2px + var(--rail));
+  width: 2px;
+  height: 14px;
+  background: var(--ink-2);
+}
+
+.qr-flag::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0;
+  width: 8px;
+  height: 6px;
+  background: var(--ember);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.qr-finish::after {
+  width: 10px;
+  height: 8px;
+  clip-path: none;
+  background: conic-gradient(var(--ink) 25%, var(--bone) 0 50%, var(--ink) 0 75%, var(--bone) 0) 0 0 / 5px 4px;
+}
+
+.qr-full .qr-flag {
+  height: 20px;
+}
+
+/* A zero-width lane moved along the track by today's position; container units keep it inside the track box. */
+.qr-track {
+  container-type: inline-size;
+}
+
+.qr-lane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  translate: calc(var(--p, 0) * 100cqw) 0;
+  pointer-events: none;
+}
+
+.qr-runner {
+  position: absolute;
+  left: calc(var(--dash) / -2);
+  bottom: calc(1px + var(--rail));
+}
+
+.qr-say {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--dash) + var(--rail) + 10px);
+  padding: 6px 10px;
+  white-space: nowrap;
+  background: var(--bone);
+  color: var(--night);
+  border-radius: var(--r);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow);
+}
+
+.qr-cap {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Dash: two leg frames swap while running; small idle moves per mood */
+.dash {
+  position: relative;
+  display: block;
+  filter: drop-shadow(0 1px 0 rgb(13 14 18 / 0.35));
+}
+
+.dash svg {
+  display: block;
+  overflow: visible;
+}
+
+.dash-legs-b {
+  opacity: 0;
+}
+
+.dash.is-running .dash-legs-a {
+  animation: dash-step 0.24s infinite;
+}
+
+.dash.is-running .dash-legs-b {
+  animation: dash-step 0.24s -0.12s infinite;
+}
+
+.dash.is-running::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  bottom: 1px;
+  width: 3px;
+  height: 3px;
+  background: var(--line-2);
+  box-shadow: -5px -2px 0 0 var(--line-2), -10px 0 0 -1px var(--line-2);
+  animation: dash-dust 0.36s steps(3) infinite;
+}
+
+.dash-z {
+  position: absolute;
+  right: -2px;
+  top: -6px;
+  font-size: 11px;
+  color: var(--cobalt);
+  animation: dash-z 2.4s var(--ease-out) infinite;
+}
+
+.qr[data-mood='panic'] .dash:not(.is-running) svg {
+  animation: dash-shake 0.32s steps(2) infinite;
+}
+
+.qr[data-mood='hyped'] .dash:not(.is-running) svg {
+  animation: dash-bounce 0.7s var(--ease-out) infinite;
+}
+
+.qr[data-mood='happy'] .dash:not(.is-running) svg,
+.qr[data-mood='focused'] .dash:not(.is-running) svg {
+  animation: dash-breathe 2.4s steps(2) infinite;
+}
+
+@keyframes dash-step {
+  0%,
+  49.9% { opacity: 1; }
+  50%,
+  100% { opacity: 0; }
+}
+
+@keyframes dash-dust {
+  from { opacity: 0.9; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(-6px); }
+}
+
+@keyframes dash-z {
+  0% { opacity: 0; transform: translate(0, 4px); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: translate(6px, -10px); }
+}
+
+@keyframes dash-shake {
+  0% { transform: translateX(-1px); }
+  100% { transform: translateX(1px); }
+}
+
+@keyframes dash-bounce {
+  0%,
+  100% { transform: translateY(0); }
+  40% { transform: translateY(-4px); }
+}
+
+@keyframes dash-breathe {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-1px); }
+}
+
+/* full route in the detail panel: name tile, track, stage list */
+.qr-full {
+  gap: 4px;
+  margin-top: 0;
+}
+
+.qr-head {
+  display: flex;
+}
+
+.qr-tile {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 14px;
+  background: var(--raised);
+  border: 2px solid var(--line-2);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--line-2);
+}
+
+.qr-tile-lvl {
+  font-size: 11px;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
+
+.qr-tile-name {
+  font-size: 16px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.qr-tile-meta {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.qr-legend {
+  display: grid;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.qr-legend li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.qr-chip {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--seg);
+}
+
+.qr-legend li.is-done .qr-l-name,
+.qr-legend li.is-done .qr-l-when {
+  color: var(--muted);
+}
+
+.qr-l-when {
+  font-size: 13px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.qr-l-state {
+  font-size: 10.5px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--line-2);
+  color: var(--muted);
+}
+
+.qr-l-quote {
+  grid-column: 2 / -1;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.qr-source {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.qr-source a {
+  color: var(--ink-2);
+}
+
+.qr-l-state.is-now {
+  background: var(--accent-tint);
+  border-color: transparent;
+  color: var(--accent);
+}
+
+@media (max-width: 520px) {
+  .qr-legend li {
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    grid-template-areas: 'chip name state' '. when when';
+    gap: 2px 10px;
+  }
+
+  .qr-chip { grid-area: chip; }
+  .qr-l-name { grid-area: name; }
+  .qr-l-when { grid-area: when; }
+  .qr-l-state { grid-area: state; }
+  .qr-l-quote { grid-column: 2 / -1; }
+
+  .qr-say {
+    white-space: normal;
+    width: max-content;
+    max-width: 62vw;
+  }
 }

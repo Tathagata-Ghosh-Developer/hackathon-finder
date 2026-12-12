@@ -81,7 +81,8 @@ export function Ratings({ id }: { id: string }) {
         widget.current = t.render(box.current, {
           sitekey: TURNSTILE_SITE_KEY,
           theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
-          size: 'flexible',
+          // The flexible widget needs 300px; narrower panels (320px phones) get the compact one.
+          size: box.current.clientWidth < 300 ? 'compact' : 'flexible',
           callback: (tok: string) => setToken(tok),
           'expired-callback': () => setToken(''),
         });

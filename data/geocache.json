@@ -43,6 +43,7 @@
   "countryCode": "US"
  },
  "amal college of advanced studies, nilambur, myladi, eranhimangad, kerala, india": null,
+ "amherst college - science center": null,
  "anjuman-i-islam’s m.h. saboo siddik college of engineering, byculla, mumbai – 400008, mumbai, maharashtra, india": null,
  "applied sciences building - sfu burnaby": null,
  "arcadia high school - gym": null,
@@ -114,9 +115,18 @@
   "country": "United States",
   "countryCode": "US"
  },
+ "battery smart office, sector 62, gurugram, india": null,
  "beachside venue, goa, india (exact location to be announced)": null,
+ "bengaluru, india": {
+  "lat": 12.9768,
+  "lng": 77.5901,
+  "city": "Bengaluru",
+  "country": "India",
+  "countryCode": "IN"
+ },
  "bengaluru, karnataka, india (venue to be confirmed), bangalore, karnataka, india": null,
  "bharati vidyapeeth (deemed to be university) department of management studies, kharghar, navi mumbai, kharghar, maharashtra, india, kharghar, maharashtra, india": null,
+ "bharati vidyapeeth college of engineering, pune, maharashtra (final exhibition and results event)": null,
  "bharatpur-11, chitwan": {
   "lat": 27.6887,
   "lng": 84.4575,
@@ -154,6 +164,7 @@
  },
  "bimtech, greater noida, uttar pradesh": null,
  "birla institute of technology (bit), mesra, patna campus, patna, bihar, india": null,
+ "bit patna campus, patna, bihar": null,
  "bms institute of technology and management (bmsitm), bangalore, bangalore urban, karnataka, india": null,
  "bms institute of technology and management, bangalore, karnataka, india": {
   "lat": 13.1337,
@@ -362,6 +373,13 @@
   "countryCode": "IN"
  },
  "gurugram, delhi ncr (exact venue tba)": null,
+ "gurugram, india": {
+  "lat": 28.9957,
+  "lng": 79.6409,
+  "city": "Shaktifarm",
+  "country": "India",
+  "countryCode": "IN"
+ },
  "hadapsar pune, india": {
   "lat": 18.4929,
   "lng": 73.9929,
@@ -382,6 +400,13 @@
   "city": "Hamilton",
   "country": "Canada",
   "countryCode": "CA"
+ },
+ "hamirpur, himachal pradesh, india": {
+  "lat": 31.654,
+  "lng": 76.5404,
+  "city": "Himachal Pradesh",
+  "country": "India",
+  "countryCode": "IN"
  },
  "hamirpur, india": {
   "lat": 25.75,
@@ -425,6 +450,14 @@
   "lat": 28.5455,
   "lng": 77.1902,
   "city": "New Delhi",
+  "country": "India",
+  "countryCode": "IN"
+ },
+ "iit jodhpur campus, jodhpur, rajasthan, india": null,
+ "iit jodhpur, jodhpur, rajasthan, india": {
+  "lat": 26.2714,
+  "lng": 73.0333,
+  "city": "Jodhpur",
   "country": "India",
   "countryCode": "IN"
  },
@@ -534,6 +567,7 @@
  "k s r college of engineering, ksr kalvi nagar, tamil nadu, india": null,
  "k. j. somaiya school of engineering, vidyavihar, mumbai 400077, mumbai, maharashtra, india": null,
  "k.c. college of engineering & management studies & research (manpada off-campus), excelssior education complex, near shri satya shankar residency, manpada, thane west, maharashtra 400610., thane, maharashtra, india": null,
+ "k.c. college of engineering & management studies & research, mithbunder rd, near sadguru gardens, kopri, thane east, thane, maharashtra 400603, thane, maharashtra, india": null,
  "k.s. rangasamy college of technology (ksrct), tiruchengode, tamil nadu, india., tiruchengode, tamil nadu, india": null,
  "kalyani, india": {
   "lat": 22.975,
@@ -571,6 +605,7 @@
   "countryCode": "IN"
  },
  "karunya institute of technology and science, coimbatore, tamil nadu, india": null,
+ "kbn college vijayawada, andhra pradesh, india, vijayawada, andhra pradesh, india": null,
  "kent, ohio, united states": {
   "lat": 41.1513,
   "lng": -81.3578,
@@ -578,6 +613,7 @@
   "country": "United States",
   "countryCode": "US"
  },
+ "keshav mahavidyalayaa, university of delhi, pitampura, delhi, india": null,
  "keshav memorial institute of technology, hyderabad, telangana, india": null,
  "kharghar, india": {
   "lat": 19.0525,
@@ -813,6 +849,13 @@
   "country": "India",
   "countryCode": "IN"
  },
+ "nancy rothwell building": {
+  "lat": 53.4698,
+  "lng": -2.2344,
+  "city": "Manchester",
+  "country": "United Kingdom",
+  "countryCode": "GB"
+ },
  "national institute of technology calicut, kozhikode, kerala": {
   "lat": 11.3216,
   "lng": 75.9342,
@@ -859,6 +902,13 @@
  },
  "nidhi cottage homestay, blangad, chavakkad, kerala, india, thrissur, kerala, india": null,
  "nit hamirpur, nit, hamirpur, himachal pradesh, india": null,
+ "nit rourkela, rourkela, odisha, india": {
+  "lat": 22.2502,
+  "lng": 84.9067,
+  "city": "Odisha",
+  "country": "India",
+  "countryCode": "IN"
+ },
  "north york, ontario, canada": {
   "lat": 43.7543,
   "lng": -79.4491,
@@ -888,6 +938,7 @@
   "countryCode": "CA"
  },
  "offbeat ccu | topcat ccu, topsia road, panchanna pally, topsia, kolkata, west bengal, india": null,
+ "ojone building, bengaluru.": null,
  "olma messen st. gallen, hall 9.0, st. gallen, switzerland": null,
  "ooty, india": {
   "lat": 11.4127,
@@ -969,6 +1020,13 @@
  },
  "pharmacutical sciences building": null,
  "pimpri chinchwad college of engineering, akurdi, pune, maharashtra, india": null,
+ "pitampura, india": {
+  "lat": 28.7033,
+  "lng": 77.1322,
+  "city": "Delhi",
+  "country": "India",
+  "countryCode": "IN"
+ },
  "poland": {
   "lat": 52.2159,
   "lng": 19.1344,
@@ -1022,6 +1080,13 @@
   "country": "India",
   "countryCode": "IN"
  },
+ "redmond, wa, usa": {
+  "lat": 47.6694,
+  "lng": -122.1239,
+  "city": "Redmond",
+  "country": "United States",
+  "countryCode": "US"
+ },
  "regional rounds: (delhi, nagpur, pune, kolkata, bangalore, mumbai, , guwahati) final round: iit delhi, delhi, delhi, india": null,
  "rice hall": {
   "lat": 39.3526,
@@ -1045,6 +1110,7 @@
   "countryCode": "US"
  },
  "rpi dcc": null,
+ "s.p. mandali's, prin. l. n. welingkar institute of management development & research, mumbai (weschool), mumbai, maharashtra, india": null,
  "san francisco, ca, united states": {
   "lat": 37.7879,
   "lng": -122.4075,
@@ -1083,6 +1149,7 @@
  "sarvajanik college of engineering & technology (scet), surat, gujarat, india": null,
  "sathyabama indoor auditorium, sathyabama institute of science and technology, chennai, tamil nadu, india, gandhi nagar, tamil nadu, india": null,
  "sathyabama indoor stadium, sathyabama institute of science and technology, chennai, tamil nadu": null,
+ "satit prasarnmit international programme, vit virod building, 176 soi sukhumvit 23, khlong toei nuea, watthana, bangkok 10110": null,
  "saveetha university, kanchipuram - chennai road, chennai, tamil nadu, india": null,
  "school of mobile computing & communication, lb block, sector 3, bidhannagar, kolkata, west bengal, india": null,
  "sheridan college hazel mccallion campus": {
@@ -1100,6 +1167,7 @@
   "country": "Singapore",
   "countryCode": "SG"
  },
+ "sit - babbio building": null,
  "smcc building, jadavpur university salt lake campus, kolkata, west bengal, india": null,
  "solicode, tangier, morocco": null,
  "south plainfield library": {
@@ -1114,6 +1182,13 @@
   "lng": -4.838,
   "country": "Spain",
   "countryCode": "ES"
+ },
+ "sri eshwar college of engineering": {
+  "lat": 10.8266,
+  "lng": 77.0602,
+  "city": "Kondampatti",
+  "country": "India",
+  "countryCode": "IN"
  },
  "sri eshwar college of engineering, coimbatore, tamil nadu": {
   "lat": 10.8266,
@@ -1298,6 +1373,13 @@
   "country": "United States",
   "countryCode": "US"
  },
+ "university of pennsylvania - levine hall": {
+  "lat": 39.9522,
+  "lng": -75.1911,
+  "city": "Philadelphia",
+  "country": "United States",
+  "countryCode": "US"
+ },
  "university of pennsylvania, philadelphia, pennsylvania, usa": {
   "lat": 39.9522,
   "lng": -75.1956,
@@ -1355,6 +1437,20 @@
   "lat": 23.8463,
   "lng": 77.837,
   "city": "Madhya Pradesh",
+  "country": "India",
+  "countryCode": "IN"
+ },
+ "vijayawada, india": {
+  "lat": 16.5192,
+  "lng": 80.6238,
+  "city": "Vijayawada",
+  "country": "India",
+  "countryCode": "IN"
+ },
+ "vijaybhoomi university, karjat, maharashtra, india": {
+  "lat": 19.0212,
+  "lng": 73.5224,
+  "city": "Jambrung",
   "country": "India",
   "countryCode": "IN"
  },

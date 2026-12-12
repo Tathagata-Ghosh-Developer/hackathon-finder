@@ -1,127 +1,138 @@
 {
-  "generatedAt": "2026-12-10T12:48:58.031Z",
-  "total": 533,
+  "generatedAt": "2026-12-12T09:12:23.395Z",
+  "total": 542,
   "sources": [
     {
       "source": "allhackathons",
       "ok": true,
-      "count": 19,
-      "ms": 115009
+      "count": 17,
+      "ms": 57587
     },
     {
       "source": "curated",
       "ok": true,
-      "count": 12,
-      "ms": 10
+      "count": 15,
+      "ms": 18
     },
     {
       "source": "devfolio",
       "ok": true,
-      "count": 31,
-      "ms": 2092
+      "count": 29,
+      "ms": 2399
     },
     {
       "source": "devpost",
       "ok": true,
-      "count": 151,
-      "ms": 226395
+      "count": 152,
+      "ms": 232713
     },
     {
       "source": "dorahacks",
       "ok": true,
-      "count": 8,
-      "ms": 10365
+      "count": 6,
+      "ms": 7892
     },
     {
       "source": "ethglobal",
       "ok": false,
       "count": 0,
-      "ms": 507,
+      "ms": 413,
       "error": "ethglobal: blocked: Cloudflare managed challenge (HTTP 403) on all ethglobal.com routes",
       "stale": false
     },
     {
       "source": "hack2skill",
       "ok": true,
-      "count": 7,
-      "ms": 52003
+      "count": 8,
+      "ms": 52301
     },
     {
       "source": "hackerearth",
       "ok": true,
       "count": 1,
-      "ms": 2350
+      "ms": 2462
     },
     {
       "source": "hackindia",
       "ok": true,
       "count": 7,
-      "ms": 8620
+      "ms": 9279
     },
     {
       "source": "internshala",
       "ok": true,
-      "count": 60,
-      "ms": 2914
+      "count": 64,
+      "ms": 3459
     },
     {
       "source": "kaggle",
       "ok": true,
       "count": 21,
-      "ms": 1668
+      "ms": 1800
     },
     {
       "source": "mlh",
       "ok": true,
-      "count": 51,
-      "ms": 5860
+      "count": 53,
+      "ms": 5390
     },
     {
       "source": "openhackathons",
       "ok": true,
       "count": 0,
-      "ms": 5082
+      "ms": 6393
     },
     {
       "source": "reskilll",
       "ok": true,
       "count": 2,
-      "ms": 2560
+      "ms": 3468
     },
     {
       "source": "sih",
       "ok": true,
       "count": 0,
-      "ms": 5825
+      "ms": 6042
     },
     {
       "source": "unstop",
       "ok": true,
-      "count": 211,
-      "ms": 8386
+      "count": 202,
+      "ms": 9621
     }
   ],
   "fx": {
     "base": "USD",
-    "date": "2026-12-10T00:02:32.000Z",
+    "date": "2026-12-12T00:02:32.000Z",
     "rates": {
-      "INR": 92.641502,
-      "EUR": 0.919055,
-      "GBP": 0.766716
+      "INR": 92.573938,
+      "EUR": 0.926505,
+      "GBP": 0.77391
     }
   },
+  "links": {
+    "checked": 3,
+    "reused": 539,
+    "dead": 0,
+    "unsure": 2
+  },
   "past": {
-    "reused": 0,
-    "looked": 6,
-    "found": 5,
+    "reused": 46,
+    "looked": 0,
+    "found": 0,
     "errors": 0
+  },
+  "rounds": {
+    "proposed": 167,
+    "verified": 36
   },
   "ai": {
     "enabled": true,
-    "reused": 0,
+    "reused": 177,
     "fresh": 0,
-    "pending": 533,
-    "requests": 3,
-    "models": []
+    "pending": 365,
+    "requests": 0,
+    "models": [],
+    "failures": []
   }
 }

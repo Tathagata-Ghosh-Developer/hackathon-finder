@@ -241,6 +241,91 @@ const ENTRIES: CollectedItem[] = [
     audienceHints: ['professionals', 'open'],
     kind: 'hackathon',
   },
+  // verified 2026-12-12 from https://iqoobuilderscup.reskilll.com/ (dates and fee in the page's event data and terms)
+  {
+    sourceId: 'iqoo-builders-cup-2026',
+    title: 'iQOO Builders Cup: India Edition',
+    url: 'https://iqoobuilderscup.reskilll.com/',
+    registrationUrl: 'https://iqoobuilderscup.reskilll.com/portal/',
+    organizer: 'Reskilll (sponsored by iQOO)',
+    organizerUrl: 'https://reskilll.com',
+    description:
+      'Free AI + mobile hackathon presented by iQOO and run by Reskilll. Teams send an idea online, about 100 shortlisted teams build a prototype with USD 50 in AI credits and a mentor, and the top 15 teams build on the iQOO 16 at a 30-hour finale in Bengaluru.',
+    mode: 'hybrid',
+    locationText: 'Online rounds; finale in Bengaluru, Karnataka, India',
+    city: 'Bengaluru',
+    country: 'India',
+    registrationStart: '2026-12-09T00:00:00+05:30',
+    registrationEnd: '2026-12-15T23:59:00+05:30',
+    // start and end are the 30-hour Bengaluru finale; the online idea and prototype rounds sit between
+    start: '2026-12-26',
+    end: '2026-12-27',
+    prizeText: 'INR 30 lakh prize pool',
+    prizeAmount: 3000000,
+    prizeCurrency: 'INR',
+    tags: ['AI', 'on-device AI', 'Android', 'mobile', 'Productivity', 'FinTech and Commerce', 'Smart Living', 'Smart Education', 'HealthTech', 'Open Innovation'],
+    eligibilityText:
+      'Open to students, working professionals, startup founders and independent innovators who are residents of India and are 18 years of age or older on Dec 9, 2026.',
+    audienceHints: ['professionals', 'open'],
+    teamMin: 1,
+    teamMax: 3,
+    fee: 'free',
+    kind: 'hackathon',
+  },
+  // verified 2026-12-12 from https://www.ey.com/en_in/techathon-7 (registrationEnd is the Round 1 idea submission deadline)
+  {
+    sourceId: 'ey-techathon-7',
+    title: 'EY Techathon 7.0: AI for a Billion Voices',
+    url: 'https://www.ey.com/en_in/techathon-7',
+    registrationUrl: 'https://unstop.com/p/ey-techathon-70-ey-1839992',
+    organizer: 'EY',
+    organizerUrl: 'https://www.ey.com/en_in',
+    description:
+      "EY's student techathon, seventh edition: build voice-first AI for India across three missions (AI for every citizen, every worker and every business). Idea submission, then solution submission, then an in-person grand finale; national finalists may be considered for pre-placement interviews.",
+    registrationStart: '2026-12-08T12:00:00+05:30',
+    registrationEnd: '2027-01-17T23:59:00+05:30',
+    // start and end are the in-person grand finale; the solution round sits between
+    start: '2027-03-15',
+    end: '2027-03-15',
+    prizeText: 'Winner: INR 3,00,000; runner-up: INR 2,00,000; plus a People\'s Choice Award',
+    prizeAmount: 500000,
+    prizeCurrency: 'INR',
+    tags: ['AI', 'voice-first AI'],
+    eligibilityText:
+      'Undergraduate and postgraduate students (part-time or full-time) from any discipline, currently enrolled at a college in India; participants must be Indian citizens residing in India and over 18. Cross-college teams are allowed.',
+    audienceHints: ['bachelors', 'masters'],
+    teamMin: 1,
+    teamMax: 5,
+    kind: 'hackathon',
+  },
+  // verified 2026-12-12 from https://geekroom.co.in/event/hacksmart-2
+  {
+    sourceId: 'hacksmart-2',
+    title: 'HackSmart 2.0',
+    url: 'https://geekroom.co.in/event/hacksmart-2',
+    registrationUrl: 'https://unstop.com/hackathons/hacksmart-20-geek-room-1799091',
+    organizer: 'Battery Smart and Geek Room',
+    organizerUrl: 'https://geekroom.co.in/',
+    description:
+      "Second edition of Battery Smart's hiring hackathon: shortlisted builders work on real-world electric mobility challenges, from battery swapping and operational efficiency to automation, with mentors at Battery Smart's Gurugram office.",
+    mode: 'offline',
+    locationText: 'Battery Smart Office, Sector 62, Gurugram, India',
+    city: 'Gurugram',
+    country: 'India',
+    registrationEnd: '2026-12-15',
+    start: '2027-02-06',
+    end: '2027-02-07',
+    prizeText: 'INR 1,00,000 in cash prizes plus INR 20,000 in Amazon vouchers; special prize PlayStation 5 + GTA VI worth INR 50,000',
+    prizeAmount: 100000,
+    prizeCurrency: 'INR',
+    tags: ['electric mobility', 'battery swapping', 'hiring'],
+    eligibilityText:
+      'Open to developers, students, working professionals and innovators; the organisers shortlist participants based on their profiles. Participants with 6 months to 1 year of professional experience are eligible for a pre-placement interview with Battery Smart.',
+    audienceHints: ['professionals', 'open'],
+    teamMin: 1,
+    teamMax: 4,
+    kind: 'hackathon',
+  },
 ];
 
 export async function collect(): Promise<CollectedItem[]> {

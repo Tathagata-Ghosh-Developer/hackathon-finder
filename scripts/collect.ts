@@ -3,10 +3,12 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { SOURCE_IDS, type CollectedItem, type Hackathon, type Meta, type SourceHealth, type SourceId } from '../shared/types.ts';
 import { enrich, type EnrichReport } from './lib/ai.ts';
+import { verifyRounds, type RoundCheck } from './lib/rounds.ts';
 import { attachPastEditions } from './lib/past.ts';
+import { checkLinks } from './lib/linkcheck.ts';
 import { loadFx } from './lib/fx.ts';
 import { continentOf, countryName, geocode, geoStats, saveGeoCache } from './lib/geo.ts';
-import { dedupe, normalize, statusOf, type Dropped } from './lib/normalize.ts';
+import { dedupe, fullText, normalize, statusOf, type Dropped } from './lib/normalize.ts';
 import { validateItem } from './lib/validate.ts';
 
 const OUT_DIR = 'public/data';
@@ -90,12 +92,26 @@ for (const h of items) {
   if (prev) h.firstSeen = prev.firstSeen;
 }
 
+// Drop listings whose registration page is gone (404/410 or the host no longer exists).
+const links = await checkLinks(items, prevById);
+items = links.alive;
+for (const d of links.report.dead) dropped.push({ id: d.id, reason: `dead link ${d.status || 'no host'}: ${d.url}` });
+console.log(`links: checked ${links.report.checked}, reused ${links.report.reused}, dead ${links.report.dead.length}, unsure ${links.report.unsure}`);
+
 // Previous editions from Devpost, so tips can cite what actually won before.
 const past = await attachPastEditions(items, prevById);
 console.log(`past editions: ${JSON.stringify(past)}`);
 
 // AI notes from OpenRouter's free models: reused for unchanged listings, fetched for new ones within the daily budget.
 const ai: EnrichReport = await enrich(items, prevById);
+// Rounds for the quest route: only stages whose name and date the listing text states, with the quote as proof.
+const rounds: RoundCheck = { proposed: 0, verified: 0 };
+for (const h of items) {
+  const verified = verifyRounds(h, fullText.get(h) ?? h.description ?? '', rounds);
+  if (verified.length) h.rounds = verified;
+  else delete h.rounds;
+}
+console.log(`rounds: ${JSON.stringify(rounds)}`);
 for (const h of items) {
   if (!h.ai) continue;
   // The model reads the whole listing, so its labels replace the keyword rules when it gives them.
@@ -182,7 +198,9 @@ const meta: Meta = {
   total: items.length,
   sources: health.sort((a, b) => a.source.localeCompare(b.source)),
   fx: { base: 'USD', date: fx.date, rates: Object.fromEntries(['INR', 'EUR', 'GBP'].map((c) => [c, fx.rates[c]])) },
+  links: { checked: links.report.checked, reused: links.report.reused, dead: links.report.dead.length, unsure: links.report.unsure },
   past,
+  rounds,
   ai,
 };
 

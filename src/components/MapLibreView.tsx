@@ -2,11 +2,15 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, MapLayerMouseEvent } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+// MapLibre 6 looks for its worker beside its own script; the bundle moves that script, so point it at the
+// worker file Vite copies into the build. Without this the worker 404s and no tiles or markers draw.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { Hackathon } from '../../shared/types.ts';
 import { LOOT_COLOR, lootOf } from '../game/loot.ts';
 import { prizeLine, range } from '../lib/format.ts';
 
 const KEY = import.meta.env.VITE_MAPTILER_KEY;
+maplibregl.setWorkerUrl(workerUrl);
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
