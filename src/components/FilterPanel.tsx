@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusTrap } from '../lib/focus.ts';
 import { AnimatePresence, motion, useDragControls } from 'motion/react';
 import { motionTokens, springs, useSafeMotion } from '../lib/motion-tokens.ts';
 import { AUDIENCES, DOMAINS, KINDS, TIERS, type Hackathon } from '../../shared/types.ts';
@@ -40,6 +41,8 @@ export function FilterPanel({ items, filters: f, index, now, update, reset, open
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   }, []);
+
+  useFocusTrap(dialog, sheet && open);
 
   // On small screens the panel is a bottom sheet: lock the page behind it, close on Escape,
   // and let the phone's Back button close it instead of leaving the page.

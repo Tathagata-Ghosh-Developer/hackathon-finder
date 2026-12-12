@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { motionTokens } from '../lib/motion-tokens.ts';
-import { fetchFeedback, loadTurnstile, submitRating, TURNSTILE_SITE_KEY, useSummary, type Feedback } from '../game/ratings.ts';
+import { fetchFeedback, loadTurnstile, ratingsFailed, submitRating, TURNSTILE_SITE_KEY, useSummary, type Feedback } from '../game/ratings.ts';
 import { shortDate } from '../lib/format.ts';
 import { useTheme } from '../lib/theme.ts';
 
@@ -156,7 +156,7 @@ export function Ratings({ id }: { id: string }) {
           </p>
         </div>
       ) : (
-        <p className="muted small">No ratings yet. Yours would be the first.</p>
+        <p className="muted small">{ratingsFailed() ? 'Ratings could not be loaded right now. Try again later.' : 'No ratings yet. Yours would be the first.'}</p>
       )}
 
       {feedback && feedback.length > 0 && (

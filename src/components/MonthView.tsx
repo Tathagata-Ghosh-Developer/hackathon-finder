@@ -45,13 +45,17 @@ export function MonthView({ items, onOpen }: { items: Hackathon[]; onOpen: (h: H
             {g.label} <span className="muted">{g.items.length}</span>
           </h2>
           <ul className="month-list">
-            {g.items.slice(0, 200).map((h) => (
+            {g.items.map((h) => (
               <li key={h.id}>
                 <button className="month-row" onClick={() => onOpen(h)}>
                   <time className="mono month-date">
                     {h.status === 'ongoing' && (h.dates.end ?? h.dates.registrationEnd)
                       ? `Ends ${shortDate(h.dates.end ?? h.dates.registrationEnd)}`
-                      : shortDate(h.dates.start ?? h.dates.registrationEnd) || 'TBA'}
+                      : h.dates.start
+                        ? shortDate(h.dates.start)
+                        : h.dates.registrationEnd
+                          ? `Reg. ${shortDate(h.dates.registrationEnd)}`
+                          : 'TBA'}
                   </time>
                   <span className="month-name">{h.title}</span>
                   <span className="month-meta muted">

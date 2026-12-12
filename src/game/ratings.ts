@@ -32,19 +32,28 @@ export interface Feedback {
 
 let summary: Record<string, Summary> = {};
 let requested = false;
+/** True when the ratings service could not be reached, so "no ratings" is not claimed. */
+let failed = false;
 const listeners = new Set<() => void>();
 
 function load() {
   if (requested || !ratingsEnabled) return;
   requested = true;
   fetch(`${RATINGS_API}/summary`)
-    .then((r) => (r.ok ? r.json() : {}))
+    .then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    })
     .then((s: Record<string, Summary>) => {
       summary = s;
+      failed = false;
       listeners.forEach((l) => l());
     })
     .catch(() => {
       requested = false;
+      failed = true;
+      summary = { ...summary };
+      listeners.forEach((l) => l());
     });
 }
 
@@ -59,6 +68,8 @@ export function useSummary(): Record<string, Summary> {
     () => summary,
   );
 }
+
+export const ratingsFailed = () => failed;
 
 export async function fetchFeedback(id: string): Promise<Feedback[]> {
   const r = await fetch(`${RATINGS_API}/feedback?id=${encodeURIComponent(id)}`);

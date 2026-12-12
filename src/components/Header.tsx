@@ -17,7 +17,8 @@ const watchNarrow = (cb: () => void) => {
 function initialTheme(): Theme {
   const saved = localStorage.getItem('theme');
   if (saved === 'light' || saved === 'dark') return saved;
-  return 'dark';
+  // No saved choice: follow the device, as the boot script in index.html does.
+  return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
 
 export function Header({

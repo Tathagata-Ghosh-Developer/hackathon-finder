@@ -43,9 +43,27 @@ export function deadlineOf(h: Hackathon): string | undefined {
   return h.dates.registrationEnd ?? h.dates.start ?? h.dates.end;
 }
 
+/**
+ * When a deadline or end date really passes. A date given without a time covers that whole day, wherever the
+ * visitor is: it lasts until 23:59 on that date in the last time zone on earth (UTC-12).
+ */
+export function deadlineMs(iso?: string): number {
+  if (!iso) return NaN;
+  const t = Date.parse(iso);
+  return dateOnly(iso) ? t + DAY + 12 * 3_600_000 - 1 : t;
+}
+
+/** Calendar days from today (the visitor's local date) to the deadline's date: 0 is today, 1 tomorrow. */
 export function daysLeft(iso?: string, now = Date.now()): number | undefined {
   if (!iso) return undefined;
-  return Math.ceil((Date.parse(iso) - now) / DAY);
+  const local = (ms: number) => {
+    const d = new Date(ms);
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY;
+  };
+  const due = dateOnly(iso) ? Date.parse(iso.slice(0, 10)) / DAY : local(Date.parse(iso));
+  const days = Math.round(due - local(now));
+  // Still open (a date-only deadline runs on in earlier time zones): never show a passed day.
+  return deadlineMs(iso) >= now ? Math.max(0, days) : Math.min(-1, days);
 }
 
 /** "Closes in 3 days", "Ends today", "Starts in 2 weeks". */

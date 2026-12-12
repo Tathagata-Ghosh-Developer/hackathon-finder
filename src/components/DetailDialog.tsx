@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { useReturnFocus } from '../lib/focus.ts';
 import type { Hackathon } from '../../shared/types.ts';
 import { downloadIcs, googleCalendarUrl } from '../lib/calendar.ts';
-import { countdown, dateOnly, deadlineOf, devpostDates, devpostPrize, hostOf, longDate, money, shortDate } from '../lib/format.ts';
+import { countdown, dateOnly, deadlineMs, deadlineOf, devpostDates, devpostPrize, hostOf, longDate, money, shortDate } from '../lib/format.ts';
 import { motion } from 'motion/react';
 import { Countdown } from '../game/Countdown.tsx';
 import { IsoCube } from '../game/IsoCube.tsx';
@@ -35,6 +36,7 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
+  useReturnFocus();
 
   useEffect(() => {
     const d = ref.current;
@@ -206,7 +208,7 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
           </section>
         )}
 
-        {deadline && Date.parse(deadline) > Date.now() && (
+        {deadline && deadlineMs(deadline) > Date.now() && (
           <section className="detail-sec" aria-label="Time left">
             <h3>{h.status === 'ongoing' ? 'Time until it ends' : 'Time left to register'}</h3>
             <div className={cd?.urgent ? 'countdown-wrap urgent' : 'countdown-wrap'}>

@@ -27,13 +27,16 @@ export interface Route {
 const DAY = 86_400_000;
 const t = (s?: string) => (s ? Date.parse(s) : NaN);
 const ok = (n: number) => !Number.isNaN(n);
+/** End of a stage: a date without a time runs to the end of that day. */
+const endOf = (s?: string) => (s && (!s.includes('T') || /T00:00(:00(\.000)?)?(Z|\+00:00)$/.test(s)) ? Date.parse(s) + DAY - 1 : t(s));
 
 /** Registration, the rounds the listing names, and the finale, laid out on one track. */
 export function routeOf(h: Hackathon, nowMs = Date.now()): Route | null {
   const regStart = t(h.dates.registrationStart);
-  const regEnd = t(h.dates.registrationEnd);
+  // Dates without a time cover the whole day.
+  const regEnd = endOf(h.dates.registrationEnd);
   const evStart = t(h.dates.start);
-  const evEnd = t(h.dates.end);
+  const evEnd = endOf(h.dates.end);
   const phases: Phase[] = [];
 
   let finaleStart = ok(evStart) ? evStart : evEnd;
@@ -61,10 +64,14 @@ export function routeOf(h: Hackathon, nowMs = Date.now()): Route | null {
     return (a === evFrom && b === evTo) || (shortEvent && a >= evFrom && b <= evTo);
   };
   const dated = (h.rounds ?? []).filter((r) => r.start || r.end);
-  let rounds = dated.filter((r) => !isEvent(r));
-  // A stage that is the event itself names the finale instead of appearing twice.
-  let finaleName: string | undefined = dated.find(isEvent)?.name;
-  let finaleQuote: string | undefined = dated.find(isEvent)?.quote;
+  // One stage inside the event is the event itself and names the finale. Several stages inside a short event
+  // ("Build Day", then "Submission") are its parts: they stay as stages and stand in for the finale.
+  const inside = dated.filter(isEvent);
+  const partsOfEvent = inside.length > 1;
+  let rounds = partsOfEvent ? dated : dated.filter((r) => !isEvent(r));
+  let finaleName: string | undefined = partsOfEvent ? undefined : inside[0]?.name;
+  let finaleQuote: string | undefined = partsOfEvent ? undefined : inside[0]?.quote;
+  if (partsOfEvent) finaleStart = NaN;
   const last = rounds[rounds.length - 1];
   if (last && /final/i.test(last.name)) {
     finaleName = last.name;

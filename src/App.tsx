@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { Hackathon } from '../shared/types.ts';
 import { DetailDialog } from './components/DetailDialog.tsx';
 import { FilterPanel } from './components/FilterPanel.tsx';
@@ -42,20 +42,26 @@ export function App() {
   const deferred = useDeferredValue(filters);
 
   // Keep the address bar in step so every view can be bookmarked and shared.
+  const urlOf = (f: Filters, v: View, id: string | null) => {
+    const q = new URLSearchParams(toQuery(f));
+    if (v !== 'list') q.set('view', v);
+    if (id) q.set('id', id);
+    return `${location.pathname}${q.size ? `?${q}` : ''}`;
+  };
+  const current = useRef({ filters, view });
+  current.current = { filters, view };
   useEffect(() => {
-    const q = new URLSearchParams(toQuery(filters));
-    if (view !== 'list') q.set('view', view);
-    if (openId) q.set('id', openId);
-    const next = `${location.pathname}${q.size ? `?${q}` : ''}`;
+    const next = urlOf(filters, view, openId);
     if (next !== `${location.pathname}${location.search}`) history.replaceState(history.state, '', next);
   }, [filters, view, openId]);
 
+  // The only history entries the site adds are for overlays (the filter sheet and the detail panel). Going back
+  // closes the overlay; the filters and view chosen while it was open stay, and the address bar is brought up to date.
   useEffect(() => {
     const onPop = () => {
-      const u = readUrl();
-      setFilters(u.filters);
-      setView(u.view);
-      setOpenId(u.id);
+      const id = readUrl().id;
+      setOpenId(id);
+      history.replaceState(history.state, '', urlOf(current.current.filters, current.current.view, id));
     };
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
@@ -128,7 +134,8 @@ export function App() {
       <div className="layout wrap">
         <FilterPanel
           items={items}
-          filters={deferred}
+          // The panel shows the filters as clicked; only the result list uses the deferred copy.
+          filters={filters}
           index={index}
           now={now}
           update={update}

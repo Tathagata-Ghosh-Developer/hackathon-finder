@@ -37,7 +37,8 @@ export interface LinkReport {
   unsure: number;
 }
 
-const isDead = (s: number) => s === 404 || s === 410 || s === 0;
+// 402 here is a hosting provider's "deployment disabled" page (Vercel), not a paywall on a registration form.
+const isDead = (s: number) => s === 404 || s === 410 || s === 402 || s === 0;
 
 export async function checkLinks(items: Hackathon[], previous: Map<string, Hackathon>): Promise<{ alive: Hackathon[]; report: LinkReport }> {
   const report: LinkReport = { checked: 0, reused: 0, dead: [], unsure: 0 };

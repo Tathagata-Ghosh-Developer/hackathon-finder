@@ -1,5 +1,5 @@
 import type { Audience, Domain, Hackathon, Kind, Mode, SourceId, Status, Tier } from '../../shared/types.ts';
-import { daysLeft, deadlineOf } from './format.ts';
+import { daysLeft, deadlineMs, deadlineOf } from './format.ts';
 
 export type SortKey = 'deadline' | 'start' | 'prize' | 'new' | 'popular';
 
@@ -129,15 +129,23 @@ export function matches(h: Hackathon, f: Filters, index: Map<string, string>, no
 }
 
 const ts = (s?: string) => (s ? Date.parse(s) : Number.POSITIVE_INFINITY);
+const until = (s?: string) => (s ? deadlineMs(s) : Number.POSITIVE_INFINITY);
 const statusRank: Record<Status, number> = { ongoing: 0, open: 1, upcoming: 2, closed: 3 };
 
 export function sortItems(items: Hackathon[], key: SortKey): Hackathon[] {
   const out = [...items];
   switch (key) {
     case 'deadline':
-      return out.sort((a, b) => ts(deadlineOf(a)) - ts(deadlineOf(b)));
-    case 'start':
-      return out.sort((a, b) => statusRank[a.status] - statusRank[b.status] || ts(a.dates.start) - ts(b.dates.start));
+      return out.sort((a, b) => until(deadlineOf(a)) - until(deadlineOf(b)));
+    case 'start': {
+      // Events still to start come first, soonest first; ones already running follow, ending soonest first.
+      const now = Date.now();
+      const next = (h: Hackathon) => {
+        const s = ts(h.dates.start);
+        return s > now ? s : Number.POSITIVE_INFINITY;
+      };
+      return out.sort((a, b) => next(a) - next(b) || statusRank[a.status] - statusRank[b.status] || until(deadlineOf(a)) - until(deadlineOf(b)));
+    }
     case 'prize':
       return out.sort((a, b) => (b.prize.usd ?? -1) - (a.prize.usd ?? -1));
     case 'new':

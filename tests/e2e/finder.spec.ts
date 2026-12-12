@@ -76,6 +76,29 @@ test.describe('Quest board', () => {
     expect(consoleErrors.filter((e) => /worker/i.test(e))).toEqual([]);
   });
 
+  test('two quick filter clicks both apply', async ({ page }) => {
+    await finder.goto();
+    const domains = finder.filters.getByRole('group', { name: /^Domain/ });
+    const chips = domains.getByRole('button');
+    await chips.nth(0).click();
+    await chips.nth(1).click();
+    await expect(chips.nth(0)).toHaveAttribute('aria-pressed', 'true');
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL(/domain=[^&]+%2C|domain=[^&]+,/);
+  });
+
+  test('closing the detail panel puts focus back on the listing that opened it', async ({ page }) => {
+    await finder.goto();
+    const title = finder.rows.first().locator('.row-open');
+    await title.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog').first();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(title).toBeFocused();
+  });
+
   test('accepting a quest adds XP, a toast, an achievement and a quest log entry', async ({ page }) => {
     await finder.goto();
     const row = finder.rows.first();
@@ -111,6 +134,12 @@ test.describe('Quest board', () => {
     await expect(dialog).toBeVisible();
   });
 
+  test('with no saved choice the theme follows the device', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await finder.goto();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  });
+
   test('the light theme applies from a saved choice', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('theme', 'light'));
     await finder.goto();
@@ -121,6 +150,7 @@ test.describe('Quest board', () => {
 
   test('the theme toggle repaints every surface, the hero, globe stage and map included', async ({ page }) => {
     test.setTimeout(90_000); // two basemap loads in software WebGL
+    await page.emulateMedia({ colorScheme: 'dark' }); // with no saved choice the site follows the device
     await finder.goto();
     const bg = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
     const darkHero = await bg('.hero');
@@ -141,6 +171,19 @@ test.describe('Quest board', () => {
 });
 
 test.describe('Phone @phone', () => {
+  test('filters picked in the phone sheet stay applied after it closes', async ({ page }) => {
+    const finder = new FinderPage(page);
+    await finder.goto();
+    const all = await finder.count();
+    await page.getByRole('button', { name: /^Filters/ }).click();
+    await finder.filters.getByRole('button', { name: /^Online/ }).click();
+    const show = finder.filters.getByRole('button', { name: /^Show [\d,]+ hackathons$/ });
+    await show.click();
+    await expect(finder.filters).toHaveAttribute('inert', '');
+    await expect(page).toHaveURL(/mode=online/);
+    await expect.poll(() => finder.count()).toBeLessThan(all);
+  });
+
   test('filters open as a bottom sheet that the Back button closes', async ({ page }) => {
     const finder = new FinderPage(page);
     await finder.goto();

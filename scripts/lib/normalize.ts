@@ -13,10 +13,17 @@ const DAY = 86_400_000;
 
 export function statusOf(d: Hackathon['dates'], now: number): Status {
   const t = (s?: string) => (s ? Date.parse(s) : undefined);
+  // A date without a time lasts the whole day, until 23:59 in UTC-12, the same rule as the site (src/lib/format.ts deadlineMs).
+  const until = (s?: string) => {
+    if (!s) return undefined;
+    const ms = Date.parse(s);
+    const dateOnly = !s.includes('T') || /T00:00(:00(\.000)?)?(Z|\+00:00)$/.test(s);
+    return dateOnly ? ms + DAY + 12 * 3_600_000 - 1 : ms;
+  };
   const start = t(d.start);
-  const end = t(d.end) ?? (start !== undefined ? start + 2 * DAY : undefined);
+  const end = until(d.end) ?? (start !== undefined ? start + 2 * DAY : undefined);
   const regStart = t(d.registrationStart);
-  const regEnd = t(d.registrationEnd);
+  const regEnd = until(d.registrationEnd);
   if (end !== undefined && end < now) return 'closed';
   // Registration over means nobody new can enter, so the listing is treated as closed.
   if (regEnd !== undefined && regEnd < now) return 'closed';
@@ -58,7 +65,9 @@ export function normalize(
     registrationStart: it.registrationStart,
     registrationEnd: it.registrationEnd,
     start: it.start,
-    end: it.end,
+    // Some platforms (Unstop) put the registration deadline in the end field when no event date is set;
+    // that is not when the event ends, so it is left out rather than shown as a finale.
+    end: !it.start && it.end && it.registrationEnd && Date.parse(it.end) === Date.parse(it.registrationEnd) ? undefined : it.end,
   };
   const status = statusOf(dates, now);
   if (status === 'closed') return { drop: { id, reason: 'closed' } };
@@ -168,19 +177,29 @@ const PRIORITY: SourceId[] = [
   'kaggle', 'hack2skill', 'hackindia', 'reskilll', 'internshala', 'openhackathons', 'allhackathons',
 ];
 
+// The event's name without year, edition marks or a subtitle: "HackCrypt 2.0: Beyond the Red Line" and
+// "HackCrypt 2.0 – Beyond the Red Line 2027" share "hackcrypt20"; "TechFiesta'27" and "TechFiesta ’27" share "techfiesta".
 const titleKey = (t: string) =>
   t
     .toLowerCase()
-    .replace(/\b(20\d\d|'\d\d)\b/g, ' ')
+    .split(/\s[:|–—-]\s|:\s/)[0]
+    .replace(/(^|\s)(20\d\d|['’‘]\d\d)(?=\s|$)/g, ' ')
+    .replace(/['’‘]\d\d\b/g, ' ')
     .replace(/\b(hackathon|hack|the|edition|season|online|virtual)\b/g, ' ')
     .replace(/[^a-z0-9]+/g, '')
     .trim();
 
+/** A year or edition in the title ("’27", "2027", "3.0", "Edition 01") pins one edition, so its listings may differ by weeks. */
+const editionOf = (t: string) => /(['’‘]\d\d\b|\b20\d\d\b|\b\d+\.\d\b|\bedition\s*\d+)/i.test(t);
+
 const closeDates = (a: Hackathon, b: Hackathon) => {
-  const da = Date.parse(a.dates.start ?? a.dates.end ?? '');
-  const db = Date.parse(b.dates.start ?? b.dates.end ?? '');
-  if (Number.isNaN(da) || Number.isNaN(db)) return true;
-  return Math.abs(da - db) <= 4 * DAY;
+  // Compare every date one listing has with every date the other has; platforms fill different fields.
+  const ds = (h: Hackathon) => [h.dates.start, h.dates.end, h.dates.registrationEnd].map((s) => Date.parse(s ?? '')).filter((n) => !Number.isNaN(n));
+  const da = ds(a);
+  const db = ds(b);
+  if (!da.length || !db.length) return true;
+  const gap = Math.min(...da.flatMap((x) => db.map((y) => Math.abs(x - y))));
+  return gap <= (editionOf(a.title) && editionOf(b.title) ? 75 : 4) * DAY;
 };
 
 /** Merge records that describe the same event. The higher-priority source wins; gaps are filled from the rest. */
@@ -193,6 +212,10 @@ function urlKey(url: string): string {
     return '';
   }
 }
+
+/** Platform home pages are shared by every event on them; any other page or domain belongs to one event. */
+const PLATFORM_ROOTS = /^(devpost\.com|unstop\.com|devfolio\.co|dorahacks\.io|ethglobal\.com|hackerearth\.com|kaggle\.com|hack2skill\.com|reskilll\.com|internshala\.com|mlh\.io|lu\.ma|luma\.com|forms\.gle|docs\.google\.com|bit\.ly|linktr\.ee)$/;
+const specific = (k: string) => !!k && !PLATFORM_ROOTS.test(k) && !/^(docs\.google\.com|forms\.gle)\//.test(k);
 
 function merge(twin: Hackathon, h: Hackathon) {
   twin.sources = [...new Set([...twin.sources, h.source])];
@@ -216,18 +239,22 @@ export function dedupe(items: Hackathon[]): Hackathon[] {
   const groups = new Map<string, Hackathon[]>();
   // A page shared by two sources is the same event even when the titles differ ("Codegeist 2026" and its full tagline).
   const byPage = new Map<string, Hackathon>();
+  const remember = (h: Hackathon) => {
+    for (const k of [urlKey(h.url), urlKey(h.registrationUrl)]) if (specific(k) && !byPage.has(k)) byPage.set(k, h);
+  };
   const out: Hackathon[] = [];
   for (const h of sorted) {
     const page = urlKey(h.url);
-    const samePage = page.includes('/') || page.split('.').length > 2 ? byPage.get(page) : undefined;
-    if (samePage && samePage.source !== h.source && closeDates(samePage, h)) {
+    const reg = urlKey(h.registrationUrl);
+    const samePage = [page, reg].map((k) => (specific(k) ? byPage.get(k) : undefined)).find((x) => x && x.source !== h.source && closeDates(x, h));
+    if (samePage) {
       merge(samePage, h);
       continue;
     }
     const key = titleKey(h.title);
     if (key.length < 4) {
       out.push(h);
-      if (page) byPage.set(page, h);
+      remember(h);
       continue;
     }
     const bucket = groups.get(key) ?? [];
@@ -239,7 +266,7 @@ export function dedupe(items: Hackathon[]): Hackathon[] {
     bucket.push(h);
     groups.set(key, bucket);
     out.push(h);
-    if (page && !byPage.has(page)) byPage.set(page, h);
+    remember(h);
   }
   return out;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { motionTokens, useSafeMotion } from '../lib/motion-tokens.ts';
+import { deadlineMs } from '../lib/format.ts';
 
 const pad = (n: number) => String(Math.max(0, n)).padStart(2, '0');
 
@@ -33,7 +34,7 @@ function Digit({ char, reduce, still }: { char: string; reduce: boolean; still?:
 /** Pixel countdown to a deadline: days, hours, minutes, seconds. Ticks once a second, pauses in hidden tabs. */
 export function Countdown({ to, label }: { to: string; label: string }) {
   const { reduce } = useSafeMotion();
-  const target = Date.parse(to);
+  const target = deadlineMs(to);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {

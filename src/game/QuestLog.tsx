@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useFocusTrap } from '../lib/focus.ts';
 import { AnimatePresence, motion, Reorder, useReducedMotion } from 'motion/react';
 import { IsoCube } from './IsoCube.tsx';
 import { Mascot } from './Mascot.tsx';
@@ -47,6 +48,7 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
   const { rank, into, need } = rankOf(xp);
   const unlocked = unlockedAchievements(quests);
 
+  useFocusTrap(panel, open);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -54,6 +56,17 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
     panel.current?.focus();
     return () => removeEventListener('keydown', onKey);
   }, [open, onClose]);
+
+  // Keyboard reordering: Alt+Up / Alt+Down on a quest moves it, keeping focus on its title.
+  const move = (id: string, by: -1 | 1) => {
+    const ids = quests.map((q) => q.id);
+    const i = ids.indexOf(id);
+    const j = i + by;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    reorderQuests(ids);
+    requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>(`[data-quest="${CSS.escape(id)}"]`)?.focus());
+  };
 
   const download = () => {
     const url = URL.createObjectURL(new Blob([questsIcs(quests)], { type: 'text/calendar' }));
@@ -141,7 +154,17 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
                           whileDrag={{ scale: motionTokens.scale.pop, boxShadow: '0 16px 32px -12px rgb(0 0 0 / 0.6)' }}
                         >
                           <span className="loot-dot" style={{ background: LOOT_COLOR[q.loot] }} title={LOOT_LABEL[q.loot]} />
-                          <button className="ql-title" onClick={() => onOpenId(q.id)}>
+                          <button
+                            className="ql-title"
+                            data-quest={q.id}
+                            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                            onClick={() => onOpenId(q.id)}
+                            onKeyDown={(e) => {
+                              if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+                              e.preventDefault();
+                              move(q.id, e.key === 'ArrowUp' ? -1 : 1);
+                            }}
+                          >
                             {q.title}
                           </button>
                           <span className="ql-meta">
@@ -168,7 +191,7 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
               )}
               {quests.length > 1 && (
                 <p className="muted small ql-hint">
-                  Drag to reorder, or{' '}
+                  Drag to reorder (or Alt + arrow keys on a quest), or{' '}
                   <button className="linkish" onClick={sortQuestsByDeadline}>
                     sort by deadline
                   </button>

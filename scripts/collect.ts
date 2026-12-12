@@ -112,6 +112,19 @@ for (const h of items) {
   else delete h.rounds;
 }
 console.log(`rounds: ${JSON.stringify(rounds)}`);
+// A listing whose own dated schedule ends with results, winners or a finale that is already over has finished,
+// even when its platform still shows registration open (Unstop keeps the registration date as the end).
+items = items.filter((h) => {
+  const last = h.rounds?.[h.rounds.length - 1];
+  const lastDay = last ? Date.parse(last.end ?? last.start ?? '') : NaN;
+  const over = !Number.isNaN(lastDay) && lastDay + 86_400_000 < Date.parse(nowIso) && /winner|result|finale|final\b|award|closing/i.test(last!.name);
+  const eventAfter = h.dates.end && Date.parse(h.dates.end) > lastDay + 2 * 86_400_000 && h.dates.end !== h.dates.registrationEnd;
+  if (over && !eventAfter) {
+    dropped.push({ id: h.id, reason: `ended: its schedule finished with "${last!.name}" on ${last!.end ?? last!.start}` });
+    return false;
+  }
+  return true;
+});
 for (const h of items) {
   if (!h.ai) continue;
   // The model reads the whole listing, so its labels replace the keyword rules when it gives them.
