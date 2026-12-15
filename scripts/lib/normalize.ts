@@ -60,6 +60,11 @@ export function normalize(
   const now = Date.parse(nowIso);
   const flag = redFlag(it);
   if (flag) return { drop: { id, reason: flag } };
+  // Kaggle's evergreen "getting started" competitions (Titanic, Digit Recognizer) run for years with no deadline that
+  // matters; they are practice, not events, and would otherwise fill "Live now".
+  if (source === 'kaggle' && it.start && it.end && Date.parse(it.end) - Date.parse(it.start) > 2 * 365 * DAY) {
+    return { drop: { id, reason: 'evergreen practice competition' } };
+  }
 
   const dates = {
     registrationStart: it.registrationStart,

@@ -67,7 +67,7 @@ export const Row = memo(function Row({ h, onOpen, onAccept, accepted }: {
               {h.dates.start
                 ? range(h.dates.start, h.dates.end)
                 : h.dates.end
-                  ? `Ends ${shortDate(h.dates.end)}`
+                  ? `${h.status === 'open' && !h.dates.registrationEnd ? 'Closes' : 'Ends'} ${shortDate(h.dates.end)}`
                   : h.dates.registrationEnd
                     ? `Registration ${h.dates.registrationStart ? `${shortDate(h.dates.registrationStart)} to ` : 'until '}${deadlineDay(h.dates.registrationEnd)}`
                     : ''}

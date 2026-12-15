@@ -14,7 +14,7 @@ import { MoreEvents } from './components/MoreEvents.tsx';
 import { Mascot } from './game/Mascot.tsx';
 import { QuestLog } from './game/QuestLog.tsx';
 import { AchievementToasts, announce } from './game/Toasts.tsx';
-import { isAccepted, toggleQuest, useQuests } from './game/questLog.ts';
+import { isAccepted, reorderQuests, toggleQuest, useQuests } from './game/questLog.ts';
 import { XP } from './game/loot.ts';
 import { useData } from './lib/useData.ts';
 
@@ -162,7 +162,10 @@ export function App() {
           resultCount={results.length}
         />
 
-        <main id="results" className="results" tabIndex={-1}>
+        <main id="results" className="results" tabIndex={-1} aria-labelledby="results-title">
+          <h2 id="results-title" className="sr-only">
+            Results
+          </h2>
           {data.phase === 'loading' && <Skeleton />}
           {data.phase === 'error' && (
             <div className="empty" role="alert">
@@ -199,7 +202,13 @@ export function App() {
                       <p>Remove a filter or two. Picking a region hides online events, since they have no location.</p>
                     </>
                   )}
-                  <button className="btn" onClick={reset}>
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      reset();
+                      requestAnimationFrame(() => document.getElementById('results')?.focus());
+                    }}
+                  >
                     {filters.q ? 'Clear search and filters' : 'Clear filters'}
                   </button>
                 </div>
@@ -214,6 +223,7 @@ export function App() {
                   onShowLive={() => {
                     update({ status: ['ongoing'] });
                     setView('list');
+                    requestAnimationFrame(() => document.getElementById('results')?.focus());
                   }}
                 />
               ) : (
@@ -244,7 +254,7 @@ export function App() {
           <span aria-hidden="true"> · </span>
           {import.meta.env.VITE_MAPTILER_KEY ? 'Map © MapTiler © OpenStreetMap contributors' : 'Map data © OpenStreetMap contributors, tiles © CARTO'}
           <span aria-hidden="true"> · </span>
-          Community calendars by{' '}
+          Organiser calendars by{' '}
           <a href="https://luma.com" target="_blank" rel="noopener noreferrer">
             Luma
           </a>
@@ -274,7 +284,8 @@ export function App() {
         onRemove={(id) => {
           const h = items.find((x) => x.id === id);
           if (h) toggleQuest(h);
-          else localStorage.setItem('hf.quests.v1', JSON.stringify(quests.filter((q) => q.id !== id)));
+          // The hackathon has left the listings: drop the saved quest through the quest store so the log updates at once.
+          else reorderQuests(quests.filter((q) => q.id !== id).map((q) => q.id));
         }}
       />
       <AchievementToasts />

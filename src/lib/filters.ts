@@ -101,8 +101,18 @@ export function searchText(h: Hackathon): string {
 const modeMatch = (want: Mode[], m: Mode) =>
   !want.length || want.some((w) => w === m || (m === 'hybrid' && (w === 'online' || w === 'offline')));
 
+/**
+ * Status as this visitor sees it: a listing kept for later time zones whose date-only close or end has already passed
+ * here counts as closed, so "Live now" and "Registering" match the "passed here" wording and the calendar's counts.
+ */
+export function localStatus(h: Hackathon, now: number): Status {
+  if (h.status === 'ongoing' && h.dates.end && (daysLeft(h.dates.end, now) ?? 0) < 0) return 'closed';
+  if (h.status === 'open' && h.dates.registrationEnd && (daysLeft(h.dates.registrationEnd, now) ?? 0) < 0) return 'closed';
+  return h.status;
+}
+
 export function matches(h: Hackathon, f: Filters, index: Map<string, string>, now: number): boolean {
-  if (f.status.length && !f.status.includes(h.status)) return false;
+  if (f.status.length && !f.status.includes(localStatus(h, now))) return false;
   if (f.closingSoon) {
     const d = daysLeft(deadlineOf(h), now);
     if (d === undefined || d > 7) return false;

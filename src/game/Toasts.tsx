@@ -32,6 +32,22 @@ export function AchievementToasts() {
   const box = useRef<HTMLDivElement>(null);
 
   // A modal panel (the detail dialog) sits in the top layer; showing the toasts as a popover puts them above it.
+  // A modal that opens while toasts are showing would cover them: lift them back to the top.
+  useEffect(() => {
+    const lift = () => {
+      const el = box.current;
+      if (!el || typeof el.showPopover !== 'function' || !el.matches(':popover-open')) return;
+      try {
+        el.hidePopover();
+        el.showPopover();
+      } catch {
+        // Popover unsupported: nothing to re-stack.
+      }
+    };
+    addEventListener('hf:modal-open', lift);
+    return () => removeEventListener('hf:modal-open', lift);
+  }, []);
+
   const shown = useRef(0);
   useEffect(() => {
     const el = box.current;

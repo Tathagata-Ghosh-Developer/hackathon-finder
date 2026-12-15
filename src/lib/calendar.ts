@@ -54,7 +54,7 @@ function deadlineSlot(h: Hackathon): Slot | undefined {
 function endSlot(h: Hackathon): Slot | undefined {
   const e = h.dates.end;
   if (!e || h.dates.start || h.dates.registrationEnd) return undefined;
-  const title = `Ends: ${h.title}`;
+  const title = `${h.status === 'open' ? 'Closes' : 'Ends'}: ${h.title}`;
   if (dateOnly(e)) return { title, allDay: true, from: day(e), to: nextDay(e) };
   return { title, allDay: false, from: stamp(new Date(Date.parse(e) - 15 * 60_000).toISOString()), to: stamp(e) };
 }

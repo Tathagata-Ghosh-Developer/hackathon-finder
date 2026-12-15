@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Hackathon } from '../../shared/types.ts';
-import { dateOnly, daysLeft } from '../lib/format.ts';
+import { dateOnly } from '../lib/format.ts';
+import { localStatus } from '../lib/filters.ts';
 import { Icon } from './Icon.tsx';
 
 /** What a calendar mark means; each has one colour across the site (registration blue, live green, ending orange). */
@@ -28,11 +29,13 @@ function dayKey(iso: string, closing: boolean): string {
 }
 
 const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
+const shortMonthFmt = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' });
 const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** The month on show survives the view unmounting (a search with no results), so clearing it returns to the same month. */
 let lastCursor: { y: number; m: number } | null = null;
+let lastPicked: string | null = null;
 
 /** A month grid of the listings' key dates: registration opens and closes, starts, and ends. */
 export function MonthView({ items, onOpen, onShowLive }: { items: Hackathon[]; onOpen: (h: Hackathon) => void; onShowLive: () => void }) {
@@ -43,12 +46,18 @@ export function MonthView({ items, onOpen, onShowLive }: { items: Hackathon[]; o
     lastCursor = c;
     setCursorState(c);
   };
-  const [picked, setPicked] = useState<string | null>(todayKey);
+  // The chosen day comes back with its month; a fresh visit starts on today.
+  const [picked, setPickedState] = useState<string | null>(() => (lastCursor ? lastPicked : todayKey));
+  const setPicked = (k: string | null) => {
+    lastPicked = k;
+    setPickedState(k);
+  };
   // Keyboard: one day is the tab stop (picked, else today, else the 1st); arrow keys move between days.
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const grid = useRef<HTMLTableElement>(null);
   const list = useRef<HTMLHeadingElement>(null);
-  const announce = useRef(false);
+  // Bumped on every choice, so choosing the day that is already chosen still scrolls to and focuses its list.
+  const [announceTick, setAnnounceTick] = useState(0);
 
   // Every key date of every listing, by calendar day.
   const byDay = useMemo(() => {
@@ -61,6 +70,11 @@ export function MonthView({ items, onOpen, onShowLive }: { items: Hackathon[]; o
     for (const h of items) {
       add(h.dates.registrationStart, h, 'reg-open');
       add(h.dates.registrationEnd, h, 'reg-close');
+      // Only an end date and still open: that date is when it closes, as on the row.
+      if (!h.dates.start && !h.dates.registrationEnd && h.status === 'open') {
+        add(h.dates.end, h, 'reg-close');
+        continue;
+      }
       add(h.dates.start, h, 'start');
       // A one-day event shows once, as its start.
       if (h.dates.end && (!h.dates.start || dayKey(h.dates.end, true) !== dayKey(h.dates.start, false))) add(h.dates.end, h, 'end');
@@ -70,7 +84,11 @@ export function MonthView({ items, onOpen, onShowLive }: { items: Hackathon[]; o
   }, [items]);
 
   // Live now in the visitor's own time zone: an end date already past here does not count, even if it is still open elsewhere.
-  const live = useMemo(() => items.filter((h) => h.status === 'ongoing' && !(h.dates.end && (daysLeft(h.dates.end) ?? 0) < 0)), [items]);
+  // Live now as this visitor sees it (same rule as the "Live now" filter the summary links to).
+  const live = useMemo(() => {
+    const now = Date.now();
+    return items.filter((h) => localStatus(h, now) === 'ongoing');
+  }, [items]);
   // Live events not already listed today under a dated mark (an event ending today shows once, as "Ends").
   const liveOther = useMemo(() => {
     const listed = new Set((byDay.get(todayKey) ?? []).map((m) => m.h.id));
@@ -98,14 +116,15 @@ export function MonthView({ items, onOpen, onShowLive }: { items: Hackathon[]; o
   const pick = (key: string) => {
     setPicked(key);
     setFocusKey(key);
-    announce.current = true;
+    setAnnounceTick((n) => n + 1);
   };
   useEffect(() => {
-    if (!announce.current || !list.current) return;
-    announce.current = false;
-    list.current.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (!announceTick || !list.current) return;
+    // Scroll the whole list section into view (below the sticky bars), not just its heading.
+    (list.current.parentElement ?? list.current).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     list.current.focus({ preventScroll: true });
-  }, [picked]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [announceTick]);
 
   const tabKey = (() => {
     const inMonth = cells.filter((c) => c.inMonth).map((c) => c.key);
@@ -113,13 +132,29 @@ export function MonthView({ items, onOpen, onShowLive }: { items: Hackathon[]; o
     return inMonth[0];
   })();
   const onGridKey = (e: React.KeyboardEvent) => {
-    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
-    if (!step) return;
-    e.preventDefault();
     const [y, m, d] = tabKey.split('-').map(Number);
-    const n = new Date(y, m - 1, d + step);
+    const here = new Date(y, m - 1, d);
+    const weekday = (here.getDay() + 6) % 7;
+    // Arrows: a day or a week. Home/End: start or end of the week. Page Up/Down: the same day a month earlier or later.
+    const target: Record<string, () => Date> = {
+      ArrowLeft: () => new Date(y, m - 1, d - 1),
+      ArrowRight: () => new Date(y, m - 1, d + 1),
+      ArrowUp: () => new Date(y, m - 1, d - 7),
+      ArrowDown: () => new Date(y, m - 1, d + 7),
+      Home: () => new Date(y, m - 1, d - weekday),
+      End: () => new Date(y, m - 1, d + 6 - weekday),
+      PageUp: () => new Date(y, m - 2, Math.min(d, new Date(y, m - 1, 0).getDate())),
+      PageDown: () => new Date(y, m, Math.min(d, new Date(y, m + 1, 0).getDate())),
+    };
+    if (!target[e.key]) return;
+    e.preventDefault();
+    const n = target[e.key]();
     const key = keyOf(n.getFullYear(), n.getMonth(), n.getDate());
-    if (n.getMonth() !== cursor.m) setCursor({ y: n.getFullYear(), m: n.getMonth() });
+    if (n.getMonth() !== cursor.m) {
+      setCursor({ y: n.getFullYear(), m: n.getMonth() });
+      // A new month on screen: its list starts empty rather than showing a day from the old month.
+      setPicked(null);
+    }
     setFocusKey(key);
     requestAnimationFrame(() => grid.current?.querySelector<HTMLElement>(`[data-day="${key}"]`)?.focus());
   };
@@ -137,7 +172,10 @@ export function MonthView({ items, onOpen, onShowLive }: { items: Hackathon[]; o
             <Icon name="chevron-left" />
           </button>
           <h3 className="cal-title" aria-live="polite">
-            {monthFmt.format(new Date(cursor.y, cursor.m, 15))}
+            <span className="m-long">{monthFmt.format(new Date(cursor.y, cursor.m, 15))}</span>
+            <span className="m-short" aria-hidden="true">
+              {shortMonthFmt.format(new Date(cursor.y, cursor.m, 15))}
+            </span>
           </h3>
           <button className="icon-btn" onClick={() => move(1)} aria-label="Next month">
             <Icon name="chevron-right" />
@@ -210,8 +248,13 @@ export function MonthView({ items, onOpen, onShowLive }: { items: Hackathon[]; o
                       )}
                       {shown.map((m, i) => (
                         <li key={`${m.h.id}-${m.kind}-${i}`}>
-                          <button className={`cal-chip k-${KIND_CLASS[m.kind]}`} tabIndex={-1} onClick={() => onOpen(m.h)} title={`${KIND_LABEL[m.kind]}: ${m.h.title}`}>
-                            <span className="sr-only">{KIND_LABEL[m.kind]}: </span>
+                          <button
+                            className={`cal-chip k-${KIND_CLASS[m.kind]}`}
+                            tabIndex={-1}
+                            onClick={() => onOpen(m.h)}
+                            title={`${KIND_LABEL[m.kind]}: ${m.h.title}`}
+                            aria-label={`${KIND_LABEL[m.kind]}: ${m.h.title}, ${dayFmt.format(new Date(`${c.key}T12:00:00`))}`}
+                          >
                             {m.h.title}
                           </button>
                         </li>

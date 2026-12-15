@@ -41,7 +41,11 @@ export function DetailDialog({ item: h, onClose, accepted, onAccept, onShowOnGlo
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (!d.open) d.showModal();
+    if (!d.open) {
+      d.showModal();
+      // Toasts already on screen re-stack above the panel that just opened.
+      dispatchEvent(new Event('hf:modal-open'));
+    }
     const onCancel = (e: Event) => {
       e.preventDefault();
       onClose();

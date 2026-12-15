@@ -187,7 +187,7 @@ export function QuestLog({ open, onClose, onOpenId, onRemove }: {
                             </span>
                             <span className="pixel lvl-n">{LEVEL[q.tier].n}</span>
                             {q.deadline ? (
-                              <span className={d !== undefined && d <= 3 ? `cd k-${q.kind ?? 'reg'} urgent` : 'muted'}>
+                              <span className={`cd k-${q.kind ?? 'reg'}${d !== undefined && d <= 3 ? ' urgent' : ''}`}>
                                 {d !== undefined && d < 0 ? 'Deadline passed' : `Due ${deadlineDay(q.deadline)}`}
                               </span>
                             ) : (
