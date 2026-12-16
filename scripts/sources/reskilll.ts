@@ -3,6 +3,9 @@ import type { CollectedItem, Kind, Mode } from '../../shared/types.ts';
 import { absUrl, fetchText, sleep, stripHtml, toIso } from '../lib/http.ts';
 
 const LIST_URL = 'https://reskilll.com/allHacks';
+// The newer listing page. Its events, including ones hosted on console.reskilll.com, are in the page's own
+// server-rendered data; nothing under /api/ is read (robots.txt disallows it).
+const DISCOVER_URL = 'https://reskilll.com/discover';
 const DELAY_MS = 1100;
 const MAX_DETAILS = 40;
 // Cards whose registration closed within this window may still be running, so their pages are checked.
@@ -205,12 +208,172 @@ function toItem(card: Card, ev: LdEvent | undefined): CollectedItem {
   return item;
 }
 
+// ---------- /discover: events embedded in the page's React server payload ----------
+
+interface DiscoverEvent {
+  id?: string;
+  slug?: string;
+  source?: string;
+  externalUrl?: string;
+  title?: string;
+  organizer?: string;
+  coverImage?: string;
+  tags?: string[];
+  prize?: string;
+  participants?: number | string;
+  deadline?: string;
+  startDate?: string;
+  endDate?: string;
+  status?: string;
+  location?: string;
+  mode?: string;
+  type?: string;
+}
+
+/** The page's streamed server payload, decoded to plain text. */
+function flightText(html: string): string {
+  const parts: string[] = [];
+  for (const m of html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) {
+    try {
+      parts.push(JSON.parse(m[1]) as string);
+    } catch {
+      // a chunk that is not a plain string: skip it
+    }
+  }
+  return parts.join('');
+}
+
+/** Every object in the payload that looks like an event card ({"id":..., "title":..., "status":...}). */
+function discoverEvents(html: string): DiscoverEvent[] {
+  const text = flightText(html);
+  const out = new Map<string, DiscoverEvent>();
+  for (const m of text.matchAll(/\{"id":/g)) {
+    let depth = 0;
+    let inStr = false;
+    let i = m.index ?? 0;
+    for (; i < text.length; i++) {
+      const c = text[i];
+      if (inStr) {
+        if (c === '\\') i++;
+        else if (c === '"') inStr = false;
+        continue;
+      }
+      if (c === '"') inStr = true;
+      else if (c === '{') depth++;
+      else if (c === '}' && --depth === 0) break;
+    }
+    try {
+      const o = JSON.parse(text.slice(m.index, i + 1)) as DiscoverEvent;
+      if (o.id && o.title && o.status && (o.externalUrl || o.slug)) out.set(o.id, o);
+    } catch {
+      // not a complete object: skip it
+    }
+  }
+  return [...out.values()];
+}
+
+/** Next.js writes undefined props as the string "$undefined". */
+const val = (v: unknown): string | undefined => (typeof v === 'string' && v !== '$undefined' && v.trim() ? v.trim() : undefined);
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** The last date in text such as "Nov 29, 2026 – Jan 9, 2027" or "Sep 15, 2026", as a YYYY-MM-DD day. */
+function lastDay(text: string | undefined): string | undefined {
+  const m = text?.match(/([A-Z][a-z]{2}) (\d{1,2}), (\d{4})\s*$/);
+  if (!m) return undefined;
+  const mo = MONTHS.indexOf(m[1]);
+  return mo < 0 ? undefined : `${m[3]}-${String(mo + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+}
+
+const isoOf = (v: string | undefined, endOfDay: boolean) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? dayIso(v, endOfDay) : toIso(v));
+
+function discoverItem(o: DiscoverEvent): CollectedItem | undefined {
+  const url = val(o.externalUrl) ?? (val(o.slug) ? `https://reskilll.com/hack/${val(o.slug)}/` : undefined);
+  const title = cleanText(o.title);
+  if (!url || !title) return undefined;
+
+  let start = isoOf(val(o.startDate), false);
+  let end: string | undefined;
+  let regEnd: string | undefined;
+  if (o.source === 'console') {
+    // Console events: the start is the event start, the end field is when registration closes,
+    // and the date text spans the whole event ("Nov 29, 2026 – Jan 9, 2027").
+    end = dayIso(lastDay(val(o.deadline)), true);
+    regEnd = isoOf(val(o.endDate), true);
+    if (end && regEnd && Date.parse(regEnd) > Date.parse(end)) regEnd = end;
+  } else {
+    end = isoOf(val(o.endDate), true);
+  }
+  if (start && end && Date.parse(end) < Date.parse(start)) start = undefined;
+
+  const modeText = (val(o.mode) ?? '').toLowerCase();
+  const mode: Mode | undefined = /hybrid/.test(modeText) ? 'hybrid' : /online|virtual/.test(modeText) ? 'online' : /person|offline/.test(modeText) ? 'offline' : undefined;
+  const organizer = val(o.organizer);
+  const participants = typeof o.participants === 'number' ? o.participants : undefined;
+
+  const item: CollectedItem = {
+    sourceId: url.replace(/^https:\/\//, '').replace(/\/+$/, ''),
+    title,
+    url,
+    organizer: organizer && !PLATFORM_NAMES.has(organizer.toLowerCase()) ? cleanText(organizer).slice(0, 160) : undefined,
+    image: absUrl(val(o.coverImage), DISCOVER_URL),
+    mode,
+    locationText: mode !== 'online' ? val(o.location) : undefined,
+    start,
+    end,
+    registrationEnd: regEnd,
+    prizeText: val(o.prize),
+    tags: (o.tags ?? []).filter((t): t is string => typeof t === 'string').map(cleanText).filter(Boolean).slice(0, 8),
+    participants: participants && participants > 0 ? participants : undefined,
+    kind: kindFor(title),
+  };
+  for (const k of Object.keys(item) as (keyof CollectedItem)[]) {
+    const v = item[k];
+    if (v === undefined || (Array.isArray(v) && !v.length)) delete item[k];
+  }
+  return item;
+}
+
+async function collectDiscover(now: number): Promise<CollectedItem[]> {
+  const events = discoverEvents(await politeFetch(DISCOVER_URL));
+  if (!events.length) throw new Error('reskilll: no events found in the discover page');
+  return events
+    .filter((o) => o.status !== 'ended')
+    .map(discoverItem)
+    .filter((it): it is CollectedItem => {
+      const endsAt = it?.end ?? it?.registrationEnd;
+      return !!it && !!endsAt && Date.parse(endsAt) >= now;
+    });
+}
+
 export async function collect(): Promise<CollectedItem[]> {
+  const now = Date.now();
+  // Both listing pages are read; one failing does not lose the other's events.
+  let fromAll: CollectedItem[] = [];
+  let allError: Error | undefined;
+  try {
+    fromAll = await collectAllHacks(now);
+  } catch (e) {
+    allError = e as Error;
+    console.warn(`reskilll: ${allError.message}`);
+  }
+  let fromDiscover: CollectedItem[] = [];
+  try {
+    fromDiscover = await collectDiscover(now);
+  } catch (e) {
+    console.warn(`reskilll: ${(e as Error).message}`);
+    if (allError) throw allError;
+  }
+  // The /allHacks record (with its detail page) wins; /discover adds the events it does not list.
+  const seen = new Set(fromAll.map((it) => it.sourceId));
+  return [...fromAll, ...fromDiscover.filter((it) => !seen.has(it.sourceId))];
+}
+
+async function collectAllHacks(now: number): Promise<CollectedItem[]> {
   const html = await politeFetch(LIST_URL);
   const cards = parseList(html);
   if (!cards.length) throw new Error('reskilll: no hackathon cards found on listing page');
 
-  const now = Date.now();
   const cutoff = now - LOOKBACK_DAYS * 86_400_000;
   const recent = cards.filter((c) => c.open || (c.regEnd && Date.parse(c.regEnd) >= cutoff)).slice(0, MAX_DETAILS);
 
