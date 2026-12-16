@@ -15,6 +15,11 @@ const BATCH = 4;
 /** Free accounts get 50 requests a day (1,000 after a one-time $10 credit); stay under the smaller cap by default. */
 // Four listings a request keeps answers short enough that reasoning models do not run out of tokens mid-JSON.
 const MAX_REQUESTS = Number(process.env.AI_MAX_REQUESTS ?? 45);
+// A slow or hanging free model must not run the nightly job past its time limit (which cancels the whole deploy):
+// the AI step stops after this long, and one request waits at most REQUEST_MS. Unfinished listings keep their older
+// notes and are picked up by the next run.
+const BUDGET_MS = Number(process.env.AI_BUDGET_MS ?? 10 * 60_000);
+const REQUEST_MS = 90_000;
 /** Free models allow 20 requests a minute. */
 const GAP_MS = 3_500;
 const SITE = 'https://tathagata-ghosh-developer.github.io/hackathon-finder/';
@@ -162,7 +167,7 @@ function parseJson(text: string): { items?: Record<string, unknown>[] } {
   return JSON.parse(start >= 0 ? text.slice(start, end + 1) : text);
 }
 
-export async function ask(key: string, model: { id: string; schema: boolean }, batch: Hackathon[]): Promise<Map<string, AiNotes>> {
+export async function ask(key: string, model: { id: string; schema: boolean }, batch: Hackathon[], timeoutMs = REQUEST_MS): Promise<Map<string, AiNotes>> {
   const res = await fetch(`${API}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -183,7 +188,7 @@ export async function ask(key: string, model: { id: string; schema: boolean }, b
       ],
       ...(model.schema ? { response_format: { type: 'json_schema', json_schema: SCHEMA } } : {}),
     }),
-    signal: AbortSignal.timeout(180_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw Object.assign(new Error(`${model.id}: HTTP ${res.status}`), { status: res.status });
   const body = (await res.json()) as { choices?: { message?: { content?: string } }[]; model?: string };
@@ -252,11 +257,17 @@ export async function enrich(items: Hackathon[], previous: Map<string, Hackathon
   }
 
   let m = 0;
+  const started = Date.now();
   for (let i = 0; i < todo.length && report.requests < MAX_REQUESTS; ) {
+    const left = BUDGET_MS - (Date.now() - started);
+    if (left < 15_000) {
+      report.error = 'time budget reached; the rest waits for the next run';
+      break;
+    }
     const batch = todo.slice(i, i + BATCH);
     try {
       report.requests++;
-      const notes = await ask(key, models[m], batch);
+      const notes = await ask(key, models[m], batch, Math.min(REQUEST_MS, left));
       for (const h of batch) {
         const n = notes.get(h.id);
         if (n) {
